@@ -1,0 +1,44 @@
+{
+  "name": "afterhours-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.24.0",
+    "npm": "12.2.3"
+  },
+  "packageManager": "npm@12.2.3",
+  "scripts": {
+    "dev": "next dev frontend --hostname 127.0.0.1",
+    "build": "next build frontend",
+    "start": "next start frontend --hostname 127.0.0.1",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check .",
+    "typecheck": "next typegen frontend && tsc --noEmit -p frontend/tsconfig.json",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.5.3",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "postcss": "8.5.35",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

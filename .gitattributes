@@ -84,3 +84,5 @@ pytorch_model*.bin export-ignore
 
 # Only the repository root may carry the blank environment template.
 /.env.example -export-ignore
+
+next-env.d.ts export-ignore

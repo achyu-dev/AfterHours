@@ -1,0 +1,106 @@
+<svg viewBox="0 0 1600 1000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#f8a992"/>
+      <stop offset=".32" stop-color="#9e739a"/>
+      <stop offset=".7" stop-color="#524674"/>
+      <stop offset="1" stop-color="#252447"/>
+    </linearGradient>
+    <linearGradient id="glow">
+      <stop stop-color="#ffc185" stop-opacity="0"/>
+      <stop offset=".52" stop-color="#ffcf97"/>
+      <stop offset="1" stop-color="#ffb285" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#ffd993"/>
+      <stop offset="1" stop-color="#ff823e"/>
+    </linearGradient>
+    <radialGradient id="warm">
+      <stop stop-color="#ffbd5b" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#ff742c" stop-opacity="0"/>
+    </radialGradient>
+    <path id="fir" d="M0 0l-4 18 2-1-5 12 4-2-8 14 6-2-11 15 10-3-13 18 11-3-15 18 13-4-16 15 24-3v10h4V92l24 3-17-16 13 5L7 65l11 4L6 52l8 2-9-16 6 3-8-15 4 2-5-13 2 2Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 38) scale(.6)"/>
+      <use href="#fir" transform="translate(14 16) scale(.78 .85)"/>
+      <use href="#fir" transform="translate(29 49) scale(.52)"/>
+      <use href="#fir" transform="translate(46 1) scale(.81 1)"/>
+      <use href="#fir" transform="translate(70 27) scale(.57 .75)"/>
+      <use href="#fir" transform="translate(88 9) scale(.9)"/>
+      <use href="#fir" transform="translate(106 37) scale(.54 .65)"/>
+    </g>
+    <g id="forest">
+      <use href="#grove" transform="translate(0 20) scale(.78)"/>
+      <use href="#grove" x="93"/>
+      <use href="#grove" transform="translate(209 13) scale(.85)"/>
+      <use href="#grove" transform="translate(305 27) scale(.73)"/>
+    </g>
+    <path id="ripples" d="M0 0h90m36 0h18M-22 7h42m13 0h15m60 0h54M33 14h23m14 0h45M-53 21h82m25 0h115M18 28h75M53 36h8m11 0h62M31 45h30"/>
+    <g id="shore">
+      <path d="M0 585l57 23 64 8 58 14 47 21 112 13 120 23 92 7 68 18 65 7 25 11H0ZM1600 578l-79 12-66 18-124 54-83 13-92 33-77 5-59 19h580Z"/>
+      <use href="#forest" transform="translate(-14 545) scale(.75 .95) skewY(14)"/>
+      <use href="#forest" transform="translate(265 620) scale(.57) skewY(12)"/>
+      <use href="#forest" transform="translate(482 671) scale(.45) skewY(9)"/>
+      <use href="#forest" transform="translate(1615 538) scale(-.91 1) skewY(16)"/>
+      <use href="#forest" transform="translate(1290 630) scale(-.67 .63) skewY(9)"/>
+    </g>
+  </defs>
+  <!-- Wisps and the last light along the ridge -->
+  <g fill="#ffbab6" opacity=".34">
+    <path d="M0 504l91 13 123 27-63-4 191 35-227-22L0 549ZM218 572l153 13 98 17-90-5Z"/>
+    <path d="M1600 447l-164 43-53 19-179 46 132-19 78-17-40 15 226-43ZM1221 580l159-32-70 21Z"/>
+    <path d="M549 633l102 3 121 12-181-6ZM1101 604l133-10-55 11-109 5Z"/>
+  </g>
+  <ellipse cx="805" cy="702" rx="654" ry="40" fill="url(#glow)"/>
+  <path fill="#b27590" d="M0 740V570l210 18 123 34 74-5 45-14 51 27 26 2 44 23 70-8 30 12 49 2 26 10 21-1 64 20 52-12 31 1 59-28 16 5 56-30 29 8 45-27 42 9 112-52 115-19 86-31 124 55v180Z"/>
+  <path fill="#885e87" d="M0 744V492l102 19 87 32 80 15 93 62 91 29 34-6 43 10 49 15 75 8 78 25 41-5 84 29 58-30 49-14 76-11 112-52 81-24 42-25 65 6 58-42 102-15v235Z"/>
+  <path fill="#624f7b" d="M0 756V469l35 23 62 16 35 22 98 29 24 2 95 68 32 7 109 46 83 5 90 29 138 20 172-20 139-44 72-10 28-35 39-7 43-37 46-10 38-24 20 3 87-48 115-58v310Z"/>
+  <path fill="#413967" d="M0 505l108 44 54 9 60 34 68 23 80 50 59 5 106 34 122 20 76 13 148 3 136-23 118-28 96-33 38 2 93-37 63-30 175-87v246H0Z"/>
+  <path fill="url(#water)" d="M0 729h1600v271H0z"/>
+  <path fill="#48406b" opacity=".48" d="M0 729h761l-80 6-114 14-94 54L0 974Zm1600 0H913l84 7 49 16 124 41 215 62 215 133Z"/>
+  <use href="#shore" fill="#242448"/>
+  <use href="#shore" transform="translate(0 1097) scale(1 -.5)" fill="#28264b" opacity=".74"/>
+  <path fill="url(#glow)" opacity=".55" d="M654 729h331l38 268H542Z"/>
+  <g stroke="#ffdfab" stroke-width="2" opacity=".66">
+    <use href="#ripples" transform="translate(741 733) scale(1.15 .8)"/>
+    <use href="#ripples" transform="translate(738 773) scale(.8 1.2)"/>
+    <use href="#ripples" transform="translate(708 837) scale(1.4 1.6)" opacity=".65"/>
+    <use href="#ripples" transform="translate(823 920) scale(.6 1.5)" opacity=".55"/>
+  </g>
+  <g fill="none" stroke="#352d59" opacity=".42" stroke-width="2">
+    <use href="#ripples" x="425" y="778"/>
+    <use href="#ripples" x="933" y="788"/>
+    <use href="#ripples" x="565" y="864"/>
+    <use href="#ripples" x="880" y="902"/>
+    <use href="#ripples" x="745" y="954"/>
+  </g>
+  <!-- Distant lights and the wooded banks -->
+  <path stroke="#ffca8a" stroke-linecap="round" stroke-width="3" d="M572 716h2m10 1h1m12 0h3m17 2h2m38 4h1m334 0h1m4-1h2m8-1h2"/>
+  <g fill="#171933">
+    <path d="M0 609l165 29 144 67 152 52 83 11 28 13-201 16L0 904Zm1600 105v163l-196-47-209-36-95-18-118-12 75-17 47 2 96-14 121-5 126-30 153-36Z"/>
+    <use href="#forest" transform="translate(0 422) scale(1 2) skewY(8)"/>
+    <use href="#forest" transform="translate(280 620) scale(.62 1) skewY(8)"/>
+    <use href="#forest" transform="translate(1620 480) scale(-1 2.4) skewY(4)"/>
+    <use href="#grove" transform="translate(1064 687) scale(.8 .65)"/>
+  </g>
+  <!-- Cabin and its reflection -->
+  <g transform="translate(1146 653)">
+    <path d="M2 88V47L39 6l33 41v41Z" fill="#4b2b42"/>
+    <path d="M72 88V47h74v41Z" fill="#291e35"/>
+    <path d="M-9 55 38-3h78l41 58H67L38 12 4 55Z" fill="#100f26"/>
+    <path d="M-9 55 38-3h78" stroke="#aa7182" stroke-width="3" fill="none"/>
+    <path d="M100 2v-15h10v27" fill="#15152c"/>
+    <circle cx="36" cy="65" r="70" fill="url(#warm)"/>
+    <path fill="url(#light)" d="M16 53h16v22H16zm26 0h16v22H42zm-10-19h10v11H32zm51 27h9v14h-9zm21 0h9v14h-9zm21 0h9v14h-9z"/>
+    <path stroke="#642c2e" stroke-width="2" d="M24 53v22m26 0V53M16 64h42"/>
+    <use href="#ripples" transform="translate(22 156) scale(.47 .93)" stroke="#ffab6a" stroke-width="3" opacity=".86"/>
+    <use href="#ripples" transform="translate(20 202) scale(.52 1.5)" stroke="#ffab6a" stroke-width="2" opacity=".48"/>
+  </g>
+  <g fill="#0c1025">
+    <use href="#grove" transform="translate(1310 514) scale(1.75 2.56)"/>
+    <use href="#forest" transform="translate(-38 565) scale(1.3 3.4) skewY(-1)"/>
+    <use href="#fir" transform="translate(1520 348) scale(4 5.7)"/>
+    <use href="#fir" transform="translate(103 362) scale(4 5.5)"/>
+    <path d="M0 1000V807l108-12 84 20 102 28 123 10 90 65 78 13 46 34 86 15 42 20Zm1600 0V786l-150 46-50 1-63 33-108 8-93 51-114 15-48 30-101 30Z"/>
+  </g>
+</svg>

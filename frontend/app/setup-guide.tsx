@@ -1,0 +1,58 @@
+"use client";
+
+import { BookOpen, X } from "lucide-react";
+import { useRef } from "react";
+
+export default function SetupGuide() {
+  const guide = useRef<HTMLDialogElement>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="guide"
+        onClick={() => guide.current?.showModal()}
+      >
+        <BookOpen size={17} aria-hidden="true" /> Setup guide
+      </button>
+      <dialog ref={guide} aria-labelledby="guide-title">
+        <form
+          method="dialog"
+          className="flex items-center justify-between gap-2"
+        >
+          <h2
+            id="guide-title"
+            className="text-2xl font-semibold tracking-tight"
+          >
+            Connect the local API
+          </h2>
+          <button type="submit" aria-label="Close setup guide" className="p-2">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </form>
+        <ol className="mt-5 list-decimal space-y-5 pl-5">
+          <li>
+            In a separate terminal, open the project folder and install the
+            locked Python dependencies.
+            <code>uv sync --locked</code>
+          </li>
+          <li>
+            Start the API and keep this terminal running.
+            <code>
+              uv run --frozen uvicorn backend.main:app --host 127.0.0.1 --port
+              8000 --no-server-header
+            </code>
+          </li>
+          <li>
+            Close this guide and use the refresh button to check the connection
+            again.
+          </li>
+        </ol>
+        <p className="mt-6 border-t border-white/15 pt-4 text-sm">
+          This check only confirms that the local API is running. No account or
+          AI model is required.
+        </p>
+      </dialog>
+    </>
+  );
+}
