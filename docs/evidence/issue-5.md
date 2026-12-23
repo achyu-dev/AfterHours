@@ -67,5 +67,12 @@ GPT-6, exact variant unknown.
 
 Verification was local in Chromium. Other browser engines remain unverified.
 Hooks and CI are pending [#7](https://github.com/achyu-dev/AfterHours/issues/7)
-and [#8](https://github.com/achyu-dev/AfterHours/issues/8). No PR or hosted
-check is available for this local work.
+and [#8](https://github.com/achyu-dev/AfterHours/issues/8).
+
+## Pull request
+
+On 2026-12-23 the owner requested publication. Codex repeated the clean
+web checks and backend suite. All five tests and the production build passed.
+[PR #64](https://github.com/achyu-dev/AfterHours/pull/64) targets `dev`.
+GitHub confirmed the link to close #5 on merge. No hosted checks were
+configured when the PR opened.
