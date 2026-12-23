@@ -1,7 +1,9 @@
 # How AfterHours will plan an evening
 
-This is the proposed design for a single-user installation. The
-[quick start](../README.md#quick-start) covers what runs today.
+The [local API](../README.md#quick-start) currently exposes only
+`GET /health`. It returns a typed status without reading profiles, opening a
+database or contacting providers. The rest of this document describes the
+proposed design for a single-user installation.
 
 ## From a request to a change
 

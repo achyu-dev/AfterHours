@@ -99,13 +99,26 @@ Use exactly one of these three test categories per automated test. Identify
 the regression and search existing coverage first. Extend cases before adding
 duplicates. Verify meaningful outcomes. Keep shared setup in support files.
 
-Run the repository boundary checks from the root with
-`uv run --no-project --python 3.14 python -B -m unittest discover -s tests/integration`.
-As project tooling lands, use locked installs, `uv run --frozen` and the pinned
-Node package manager. Install hooks with `uv run --frozen pre-commit install`
-once configured. Before every commit run configured hooks, lint, formatting,
-type checks, applicable tests and builds. Inspect fixes and restage only the
-intended paths. Never bypass failures. Identify unavailable checks explicitly.
+Use Python 3.14 for local development, container images, hooks and CI. Keep
+`.python-version`, the Python range in `pyproject.toml`, Ruff's `py314` target
+and the type checker aligned. Commit `uv.lock` alongside dependency changes.
+
+Run these checks from the repository root before committing. Use the same
+commands in CI once configured.
+
+```sh
+uv lock --check
+uv sync --locked
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen ty check --error-on-warning
+uv run --frozen pytest
+```
+
+Pre-commit is locked. Install hooks with `uv run --frozen pre-commit install`
+once the hook configuration lands. Run configured hooks and applicable builds
+before every commit. Inspect fixes and restage only the intended paths.
+Never bypass failures. Identify unavailable checks explicitly.
 
 ## Review and handoff
 
