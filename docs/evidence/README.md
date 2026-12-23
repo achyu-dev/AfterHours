@@ -15,7 +15,8 @@ stages.
    is public. Its [history](https://github.com/achyu-dev/AfterHours/commits/dev/),
    [contributor instructions](../../AGENTS.md) and
    [integration tests](../../tests/integration/test_private_paths.py) are
-   available. The application source is still to come.
+   available. The [first backend endpoint](../../backend/main.py) is on the
+   local issue branch. The assistant and web interface are still planned.
 3. **Delivery.** A runnable release or live URL with setup instructions is
    outstanding. The delivery target is a local release. Verify a clean
    installation, review the license with the owner and complete the
@@ -62,7 +63,13 @@ Codex then edited the contributor guide and exclusion rules for
 [#2](https://github.com/achyu-dev/AfterHours/issues/2).
 [PR #61](https://github.com/achyu-dev/AfterHours/pull/61) merged as
 [11ad583](https://github.com/achyu-dev/AfterHours/commit/11ad583f699dd611400683752aeed30ed04444c7).
-Both issues are closed. The backend and frontend directories are placeholders.
+Both issues are closed. At this point the backend and frontend directories
+were placeholders.
+
+For [#4](https://github.com/achyu-dev/AfterHours/issues/4), Codex added a
+typed health response and locked the Python toolchain on a local branch.
+The [backend verification record](issue-4.md) documents the decisions,
+checks and remaining work.
 
 ### Test · 2026-12-23
 
