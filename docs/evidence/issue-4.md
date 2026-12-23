@@ -4,8 +4,8 @@
 
 ## Build and document
 
-The owner requested a local implementation based on the latest `dev`, with
-no push or PR. Codex used Git, web search, file editing, uv and local HTTP
+The owner initially requested a local implementation based on the latest
+`dev`. Codex used Git, web search, file editing, uv and local HTTP
 checks on `feat/4-local-health` from `bcc2e5b`. Model family GPT-6, exact
 variant unknown.
 
@@ -40,5 +40,9 @@ variant unknown.
    and documentation URLs returned 404. Stopped the process after verification.
 
 Pre-commit is installed in the locked environment. Hooks, CI, container
-packaging and frontend checks are separate work and were not run. This
-branch has no remote PR or CI result.
+packaging and frontend checks are separate work and were not run.
+
+The owner confirmed the local check worked and requested
+[PR #63](https://github.com/achyu-dev/AfterHours/pull/63). The sandboxed
+pytest rerun stalled and was stopped. All three tests passed in a separate
+local run outside the sandbox. No GitHub Actions workflows were configured.
