@@ -84,16 +84,18 @@ remains outstanding.
 ### Document · 2026-12-23
 
 The owner requested a [starter README](https://github.com/achyu-dev/AfterHours/commit/6ad9043fda1e8d06d7071071ec9695c1f41c875a)
-and then [#3](https://github.com/achyu-dev/AfterHours/issues/3). Codex edited
-the [overview](../../README.md), [architecture](../architecture.md) and this
-log. The guide separates working checks from the proposed demo.
+and then [#3](https://github.com/achyu-dev/AfterHours/issues/3). Codex opened
+[PR #62](https://github.com/achyu-dev/AfterHours/pull/62) with the
+[overview](../../README.md), [architecture](../architecture.md) and this log.
+The guide separates working checks from the proposed demo.
 
 Codex rechecked calendar scopes and worker guidance, reviewed
 [SQLite isolation](https://www.sqlite.org/isolation.html) and used
 [GitHub's diagram guidance](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
 The diagram rendered locally with Mermaid 11.12.0. The documented command
-passed both tests in the existing checkout. Git confirmed the clone URL
-and branch. A fresh installation remains unverified.
+passed both tests in the existing checkout. All 11 relative links and anchors
+resolved. Git confirmed the clone URL and branch. A fresh installation remains
+unverified.
 
 ### Ship · Pending
 
