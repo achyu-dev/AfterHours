@@ -54,6 +54,8 @@ variant unknown.
    The full run and clean rerun passed. The main tree has no symlinks, so
    that file check ran only in the fixture. The production build passed.
 
+The owner requested publication on 2026-12-24. Codex opened
+[PR #66](https://github.com/achyu-dev/AfterHours/pull/66) into `dev`.
 Verification is local. Hosted workflow validation and per-commit checks
 remain in [#8](https://github.com/achyu-dev/AfterHours/issues/8) and
 [#9](https://github.com/achyu-dev/AfterHours/issues/9).
