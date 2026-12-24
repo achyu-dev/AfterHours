@@ -167,6 +167,53 @@ distinguish overlapping scenarios.
    uv run --frozen pre-commit run --all-files --show-diff-on-failure
    ```
 
+## GitHub checks
+
+The [workflow](.github/workflows/ci_checks.yml) reports **Branch push quality**
+for each pushed branch tip, including new and nested branches. Deleting a
+branch has no revision to check. **PR policy and quality** is the separate
+pull request result.
+
+1. Opening, reopening, updating, editing or marking a PR ready for review
+   triggers validation. Drafts and target changes are included. Before
+   checkout, the workflow requires the source repository to match the GitHub
+   repository and the target to be exactly `dev` or `main`. A same-repository
+   release from `dev` to `main` is allowed.
+2. For each eligible PR event, the [revision checker](.github/scripts/ci.py)
+   uses the event's base and head SHAs and full Git history. It partitions
+   the introduced commits across up to 32 jobs. Each revision gets its own
+   checkout, locked installs, full hooks and production build. Look for the
+   failing SHA in the batch log. A passing tip cannot clear an earlier failure.
+3. The final job requires successful jobs and an exact match between the
+   expected SHAs and passing reports. A missing report, failed check,
+   cancellation or unexpected skip prevents a passing result.
+
+After [test setup](#run-the-tests), run these checks from the repository root
+to exercise synthetic PR events, Git histories and missing reports locally.
+
+```sh
+uv run --frozen pytest -q tests/unit/test_ci_policy.py tests/integration/test_ci_checks.py
+```
+
+To check one committed revision from a fresh local clone, stop the web and API
+servers first. Run this only for trusted code. The empty base selects push
+mode. The checker removes the temporary clone and leaves the report in the
+directory printed at the end.
+
+```sh
+head_sha=$(git rev-parse HEAD)
+reports=$(mktemp -d)
+uv run --frozen python .github/scripts/ci.py check "$head_sha" "" "$reports" 0
+uv run --frozen python .github/scripts/ci.py verify "$head_sha" "" "$reports"
+printf '%s\n' "$reports"
+```
+
+[GitHub event delivery](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+has limits. Merge conflicts can prevent PR runs, and GitHub may require
+approval for fork workflows. A contributor can propose workflow changes,
+so review those files before approving a run. This read-only workflow
+does not close PRs or configure branch protection.
+
 ## Check the backend
 
 Use these commands for Python quality checks from the repository root.

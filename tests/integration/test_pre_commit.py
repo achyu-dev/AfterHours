@@ -32,6 +32,8 @@ def run(repo: Path, *args: str, fails: bool = False) -> str:
 @pytest.fixture
 def project(git_checkout: Path) -> Path:
     repo = git_checkout
+    # The copied type checker configuration resolves CI imports from this directory.
+    (repo / ".github/scripts").mkdir(parents=True)
     for name in (".pre-commit-config.yaml", "pyproject.toml", "uv.lock", "scripts/run_tests.py"):
         (repo / name).parent.mkdir(exist_ok=True)
         shutil.copyfile(ROOT / name, repo / name)
