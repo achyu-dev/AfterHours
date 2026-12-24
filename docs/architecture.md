@@ -77,7 +77,7 @@ the name preserves ownership and history.
 ## Privacy and permissions
 
 | Boundary | What can cross it |
-| --- | --- |
+| -- | -- |
 | Browser to service | A submitted request or confirmed action. Protect state changes and OAuth callbacks. Credentials stay on the server. |
 | Private memory to planner | Parsed preferences and relevant history. An invalid profile reload keeps the last valid settings. A profile cannot grant permissions. |
 | Service to local model | Only the context needed to interpret the request. The model has no credentials, direct database access or unrestricted tools. |
@@ -100,7 +100,7 @@ every integration.
 ## Failure and recovery
 
 | When this happens | What the user should see |
-| --- | --- |
+| -- | -- |
 | A connected calendar cannot be read | Mark availability unverified, block automatic writes and offer a retry. |
 | The same confirmation arrives twice | Return the existing plan. A unique action key prevents a second hold. |
 | A calendar write times out | Show pending sync. Check the external ID and revision before retrying. If the result remains uncertain, ask for review. |

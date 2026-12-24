@@ -125,10 +125,12 @@ GitHub listed zero releases on 2026-12-23. Record the actual
 package, version, startup and shutdown checks, model and remaining limitations
 when [#58](https://github.com/achyu-dev/AfterHours/issues/58) is performed.
 
-### Automate · Pending
+### Automate · 2026-12-24
 
-The GitHub API returned zero Actions workflows on 2026-12-23. Local tests
-run manually. Add real run links and results when
+For [#7](https://github.com/achyu-dev/AfterHours/issues/7), Codex installed
+local commit checks and tested failures in disposable Git repositories.
+The [hook verification record](issue-7.md) covers docs-only commits,
+lock drift, file checks and Markdown metadata. Add hosted results when
 [PR validation](https://github.com/achyu-dev/AfterHours/issues/8) and
 [per-commit checks](https://github.com/achyu-dev/AfterHours/issues/9) land.
 

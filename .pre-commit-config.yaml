@@ -1,0 +1,126 @@
+minimum_pre_commit_version: "4.7.0"
+exclude: '(^|/)(\.env[^/]*|[^/]+\.env(\..*)?|[^/]*USER\.md(\..*)?|private/.*|runtime/.*)$'
+
+# Local hooks use the tools installed from uv.lock and package-lock.json.
+repos:
+  - repo: local
+    hooks:
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+        language: unsupported
+        entry: uv run --frozen trailing-whitespace-fixer
+        types: [text]
+
+      - id: end-of-file-fixer
+        name: Fix final newlines
+        language: unsupported
+        entry: uv run --frozen end-of-file-fixer
+        types: [text]
+
+      - id: check-yaml
+        name: Validate YAML
+        language: unsupported
+        entry: uv run --frozen check-yaml
+        types: [yaml]
+
+      - id: check-toml
+        name: Validate TOML
+        language: unsupported
+        entry: uv run --frozen check-toml
+        types: [toml]
+
+      - id: check-symlinks
+        name: Reject broken symlinks
+        language: unsupported
+        entry: uv run --frozen check-symlinks
+        types: [symlink]
+
+      - id: check-added-large-files
+        name: Reject files over 500 KiB
+        language: unsupported
+        # Also inspect tracked files on a clean --all-files checkout.
+        entry: uv run --frozen check-added-large-files --enforce-all --maxkb=500
+        types: [file]
+
+      - id: debug-statements
+        name: Reject Python debugger statements
+        language: unsupported
+        entry: uv run --frozen debug-statement-hook
+        types: [python]
+
+      - id: mdformat
+        name: Format Markdown and preserve front matter
+        language: unsupported
+        entry: uv run --frozen mdformat --number --compact-tables --extensions gfm --extensions frontmatter
+        types: [markdown]
+
+      # These run once per invocation, even on a documentation-only commit.
+      - id: uv-lock
+        name: Check uv.lock
+        language: unsupported
+        entry: uv lock --check
+        always_run: true
+        pass_filenames: false
+
+      - id: npm-lock
+        name: Check package-lock.json and the Node and npm pins
+        language: unsupported
+        entry: npm ci --dry-run --ignore-scripts --no-audit --no-fund
+        always_run: true
+        pass_filenames: false
+
+      - id: ruff-check
+        name: Lint Python
+        language: unsupported
+        entry: uv run --frozen ruff check .
+        always_run: true
+        pass_filenames: false
+
+      - id: ruff-format
+        name: Check Python formatting
+        language: unsupported
+        entry: uv run --frozen ruff format --check .
+        always_run: true
+        pass_filenames: false
+
+      - id: ty
+        name: Check Python types
+        language: unsupported
+        entry: uv run --frozen ty check --error-on-warning
+        always_run: true
+        pass_filenames: false
+
+      - id: eslint
+        name: Lint JavaScript and TypeScript
+        language: unsupported
+        entry: npm run lint
+        always_run: true
+        pass_filenames: false
+
+      - id: typecheck
+        name: Check TypeScript types
+        language: unsupported
+        entry: npm run typecheck
+        always_run: true
+        pass_filenames: false
+
+      - id: prettier
+        name: Check web formatting
+        language: unsupported
+        entry: npm run format:check
+        always_run: true
+        pass_filenames: false
+
+      - id: test-discovery
+        name: Verify test discovery
+        language: unsupported
+        entry: npm test -- --list
+        always_run: true
+        pass_filenames: false
+
+      - id: tests
+        name: Run unit, functional and integration tests
+        language: unsupported
+        entry: npm test
+        always_run: true
+        pass_filenames: false

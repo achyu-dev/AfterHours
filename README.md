@@ -88,10 +88,11 @@ profile or AI model.
    run. Playwright starts Next.js on port 3105. The keyboard test needs
    port 8000 free so it can observe a failed connection, start FastAPI,
    retry from the browser and shut down its own server.
+
 3. Pick one command. The full run includes all three categories once.
 
    | Scope | Command | What it checks |
-   | --- | --- | --- |
+   | -- | -- | -- |
    | Unit | `npm test -- unit` | Isolated logic and components, including how the web route handles malformed responses |
    | Functional | `npm test -- functional` | Visible UI, API and CLI behavior, including Chromium recovery |
    | Integration | `npm test -- integration` | Real boundaries such as Git file rules and test discovery |
@@ -109,7 +110,7 @@ tracked and untracked source filenames before running any category. It rejects
 misplaced tests, including tests alongside application code.
 
 | Runner | Filename | Directories under `tests/` |
-| --- | --- | --- |
+| -- | -- | -- |
 | pytest | `test_*.py` or `*_test.py` | `unit/`, `functional/`, `integration/` |
 | Vitest | `*.test.ts` or `*.test.tsx` | `unit/`, `integration/` |
 | Playwright | `*.spec.ts` | `functional/` |
@@ -118,6 +119,53 @@ Keep fixtures and helpers in `tests/support/` or a pytest `conftest.py`.
 Give helpers plain names such as `local-api.ts`. Check existing cases before
 adding one. The [review rules](AGENTS.md#layout-and-checks) explain how to
 distinguish overlapping scenarios.
+
+## Before committing
+
+1. Complete [test setup](#run-the-tests). Install the Git hook once in each
+   checkout from the repository root.
+
+   ```sh
+   uv run --frozen pre-commit install
+   ```
+
+2. Use Node.js 24.24.0 and npm 12.2.3 in the terminal that runs Git. Stop the
+   local web and API servers. Run the production build before committing.
+
+   ```sh
+   npm run build
+   ```
+
+3. Stage the files you intended to change and review `git diff --cached`.
+   On every commit, including documentation edits, the hook checks both
+   lockfiles, Python and web lint, formatting, types and test discovery.
+   It runs all three test categories once. The npm lock check uses a dry
+   run. Run `npm ci` again after changing web dependencies.
+
+4. A failed check or automatic fix blocks the commit. Whitespace, final
+   newlines and Markdown can change on disk. The Markdown formatter keeps
+   YAML front matter. Fix reported YAML, TOML, symlink or Python debugger
+   problems and keep files over 500 KiB out of the commit.
+
+5. Compare staged and unstaged changes. For example, if the formatter
+   changed only the README, review and restage the intended changes.
+
+   ```sh
+   git status --short
+   git diff -- README.md
+   git add -p -- README.md
+   git diff --cached
+   uv run --frozen pre-commit run --show-diff-on-failure
+   ```
+
+6. Retry the commit after the checks pass. To reproduce a full checkout
+   check, use the following command. It checks all tracked files, including
+   large files already committed. It includes the tests, so no separate
+   test run is needed.
+
+   ```sh
+   uv run --frozen pre-commit run --all-files --show-diff-on-failure
+   ```
 
 ## Check the backend
 
