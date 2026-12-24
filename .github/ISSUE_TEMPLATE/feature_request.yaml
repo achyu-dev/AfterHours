@@ -1,0 +1,29 @@
+name: Feature request
+description: Describe a user need and how to verify a solution.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public. Redact credentials, local paths, personal data and confidential code.
+        Use fictional examples. Report vulnerabilities through the [security policy](https://github.com/achyu-dev/AfterHours/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: User need
+      description: What are you trying to do and where do you get stuck?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: Describe the offline experience and any data that would leave the device.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes, including failure or cancellation where relevant.
+    validations:
+      required: true

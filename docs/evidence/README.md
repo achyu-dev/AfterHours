@@ -138,6 +138,11 @@ read-only validation, branch push checks and per-commit PR checks. The
 [CI verification record](issues-8-9.md) distinguishes synthetic event
 tests from checks on GitHub.
 
+For [#10](https://github.com/achyu-dev/AfterHours/issues/10) and
+[#12](https://github.com/achyu-dev/AfterHours/issues/12), Codex tested
+the trusted closure workflow against a local API and checked contribution
+forms and dependency updates. See the [local verification record](issues-10-12.md).
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

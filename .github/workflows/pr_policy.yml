@@ -1,0 +1,94 @@
+name: Enforce PR source and target
+
+"on":
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: pr-policy-${{ github.event.number }}
+  cancel-in-progress: false
+
+jobs:
+  enforce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      # Use only the runner's built-in Node runtime and GitHub's REST API.
+      # Never load a checkout, dependency, cache or artifact into this job.
+      - name: Recheck live metadata before closing an invalid PR
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN, PR_NUMBER } = process.env;
+          if (!GITHUB_REPOSITORY || !GITHUB_TOKEN || !/^[1-9][0-9]*$/.test(PR_NUMBER)) {
+            throw new Error("Missing repository, token or pull request number");
+          }
+
+          async function request(resource, method = "GET", body) {
+            const url = GITHUB_API_URL + "/repos/" + GITHUB_REPOSITORY + "/" + resource;
+            const response = await fetch(url, {
+              method,
+              redirect: "error",
+              signal: AbortSignal.timeout(15000),
+              headers: {
+                Authorization: "Bearer " + GITHUB_TOKEN,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "AfterHours-PR-policy",
+              },
+              body: JSON.stringify(body),
+            });
+            if (!response.ok) throw new Error(method + " failed with HTTP " + response.status);
+            return response.json();
+          }
+
+          const path = "pulls/" + PR_NUMBER;
+          async function violation() {
+            const pr = await request(path);
+            if (pr.number !== Number(PR_NUMBER) || pr.base?.repo?.full_name !== GITHUB_REPOSITORY) {
+              throw new Error("Cannot verify the current pull request and repository");
+            }
+            if (pr.state === "closed") return;
+            const source = pr.head?.repo;
+            const target = pr.base.ref;
+            if (pr.state !== "open" || typeof target !== "string" || !target ||
+                (source !== null && (typeof source?.full_name !== "string" || !source.full_name))) {
+              throw new Error("Current source, target or state is unavailable");
+            }
+            if (source === null || source.full_name !== GITHUB_REPOSITORY) {
+              return "The source must be a branch in this repository. Forks and deleted source repositories are ineligible.";
+            }
+            if (target !== "dev" && target !== "main") {
+              return "The target branch must be dev or main. Please retarget and reopen this pull request.";
+            }
+          }
+
+          let confirmedClosed = false;
+          try {
+            if (await violation()) {
+              const reason = await violation();
+              if (reason) {
+                const closed = await request(path, "PATCH", { state: "closed" });
+                if (closed.state !== "closed" || closed.merged) {
+                  throw new Error("Unable to confirm an unmerged closure");
+                }
+                confirmedClosed = true;
+                await request("issues/" + PR_NUMBER + "/comments", "POST", {
+                  body: "Closed by the repository's pull request policy. " + reason,
+                });
+              }
+            }
+          } catch {
+            // Do not log response bodies or other contributor-controlled text.
+            console.error(confirmedClosed
+              ? "::error::PR closed but explanation failed. Check comments before adding the reason manually."
+              : "::error::Cannot verify PR metadata or closure. Check current state and API access.");
+            process.exitCode = 1;
+          }
+          NODE

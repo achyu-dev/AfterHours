@@ -8,6 +8,9 @@ help you reschedule if something comes up.
 **Early development.** The web app shows your local time and checks the
 connection to the API. The assistant and movie planning demo are still planned.
 
+See the [contribution guide](.github/CONTRIBUTING.md) for issues and pull
+requests. Report vulnerabilities using the [security policy](.github/SECURITY.md).
+
 ## Quick start
 
 Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -193,6 +196,7 @@ to exercise synthetic PR events, Git histories and missing reports locally.
 
 ```sh
 uv run --frozen pytest -q tests/unit/test_ci_policy.py tests/integration/test_ci_checks.py
+uv run --frozen pytest -q tests/integration/test_pr_policy.py
 ```
 
 To check one committed revision from a fresh local clone, stop the web and API
@@ -213,6 +217,25 @@ has limits. Merge conflicts can prevent PR runs, and GitHub may require
 approval for fork workflows. A contributor can propose workflow changes,
 so review those files before approving a run. This read-only workflow
 does not close PRs or configure branch protection.
+
+### Invalid pull requests
+
+The separate [closure workflow](.github/workflows/pr_policy.yml) runs on
+`pull_request_target` once it is available on the default branch. It covers
+the same events as PR validation, including drafts and edits to any target.
+It gives only pull request write access to a job that reads live GitHub
+metadata. It never checks out code or downloads dependencies or artifacts.
+
+For an invalid source or target, the job fetches the PR again before closing
+it and posts the reason. It skips corrected or closed PRs. Missing information
+or an API failure requires manual inspection. If the comment failed after
+closure, check the current discussion before adding an explanation.
+
+GitHub accepts the PR before the workflow runs. There is also a short race
+between the final read and closure. [Event restrictions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)
+can suppress runs for SHA-like branch names. Disabled Actions, limited token
+permissions or service failures can leave an invalid PR open, including on
+an unprotected target. Check the PR and Actions history before merging.
 
 ## Check the backend
 
