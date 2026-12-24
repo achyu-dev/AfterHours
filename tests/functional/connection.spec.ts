@@ -1,15 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../support/local-api";
 
 test("a keyboard user can recover from an offline API without reloading", async ({
   page,
+  startApi,
 }) => {
-  let available = false;
-  await page.route("**/api/health", async (route) => {
-    await route.fulfill({ status: available ? 204 : 503 });
-  });
   await page.goto("/");
   const status = page.getByRole("status");
-  await expect(status).toHaveText("Local API offline");
+  await expect(
+    status,
+    "Stop the local API on port 8000 before testing",
+  ).toHaveText("Local API offline");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Setup guide" })).toBeFocused();
@@ -20,7 +21,7 @@ test("a keyboard user can recover from an offline API without reloading", async 
 
   const retry = page.getByRole("button", { name: "Retry connection" });
   await expect(retry).toBeFocused();
-  available = true;
+  await startApi();
   await page.keyboard.press("Enter");
   await expect(status).toHaveText("Local API connected");
   await expect(

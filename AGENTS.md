@@ -95,9 +95,16 @@ offline path with fictional data and no paid service.
 | `tests/integration/` | Boundaries between real components, storage and tools |
 | `docs/evidence/` | Dated records of work and verification |
 
-Use exactly one of these three test categories per automated test. Identify
-the regression and search existing coverage first. Extend cases before adding
-duplicates. Verify meaningful outcomes. Keep shared setup in support files.
+1. Identify the regression and search existing coverage before writing a case.
+   Extend or parameterize an existing case when the outcome is the same.
+2. Follow the [runner and filename rules](README.md#where-tests-go). Each
+   test belongs to one category and one runner. Keep shared setup in support
+   files. Check discovery with `npm test -- --list`.
+3. In review, reject duplicate assertions, import checks, trivial getters,
+   constant checks and cases that only assert mock calls. Explain the distinct
+   outcome at each level. For example, the health route unit test checks
+   that malformed data stays private. The browser journey checks that a
+   keyboard user can reconnect to a real API without a page reload.
 
 Use Python 3.14 for local development, container images, hooks and CI. Keep
 `.python-version`, the Python range in `pyproject.toml`, Ruff's `py314` target
@@ -112,20 +119,20 @@ uv sync --locked
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen ty check --error-on-warning
-uv run --frozen pytest
 ```
 
 Select Node.js 24.24.0 from `.nvmrc` and npm 12.2.3. Keep the pins in
 `package.json` aligned and commit `package-lock.json` with dependency changes.
-Install the [test browser](README.md#check-the-web-app) after the first
-`npm ci` and after Playwright updates. Stop any running Next.js dev server
-before testing.
+Install the [test browser](README.md#run-the-tests) after the first
+`npm ci` and after Playwright updates. Stop Next.js and FastAPI before testing.
+The combined `npm test` runs pytest, Vitest and Playwright once each.
 
 ```sh
 npm ci
 npm run lint
 npm run typecheck
 npm run format:check
+npm test -- --list
 npm test
 npm run build
 ```

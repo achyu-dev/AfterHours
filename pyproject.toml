@@ -20,6 +20,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/functional", "tests/integration"]
+python_files = ["test_*.py", "*_test.py"]
+addopts = "--import-mode=importlib"
 pythonpath = ["."]
 
 [tool.ruff]

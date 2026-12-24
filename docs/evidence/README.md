@@ -5,7 +5,7 @@ The [project milestones](https://github.com/achyu-dev/AfterHours/milestones)
 organize the product work. A single change can provide evidence for several
 stages.
 
-## Submission status as of 2026-12-23
+## Submission status as of 2026-12-24
 
 1. **Timing.** The project must be new, built individually and submitted within
    one month of the workshop. The workshop date and deadline are unknown.
@@ -74,7 +74,8 @@ The [backend verification record](issue-4.md) documents the decisions,
 checks and remaining work.
 
 For [#5](https://github.com/achyu-dev/AfterHours/issues/5), Codex added
-the web app and pinned the frontend toolchain locally. The
+the web app and pinned the frontend toolchain in
+[PR #64](https://github.com/achyu-dev/AfterHours/pull/64). The
 [web verification record](issue-5.md) covers the browser tests, real API
 recovery and failure checks.
 
@@ -85,6 +86,13 @@ synthetic Git archive. Both outputs excluded 67 private paths and retained
 four public paths. The [test record](issue-2.md) gives commands, setup and
 limitations. The two integration tests passed again during #3. No application
 or provider test ran.
+
+### Test · 2026-12-24
+
+For [#6](https://github.com/achyu-dev/AfterHours/issues/6), Codex combined
+pytest, Vitest and Playwright under the three test categories. The
+[collection and recovery checks](issue-6.md) cover eight distinct cases,
+misplaced files and keyboard recovery against a real local API.
 
 ### Review · 2026-12-23
 
