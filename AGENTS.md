@@ -87,7 +87,7 @@ offline path with fictional data and no paid service.
 ## Layout and checks
 
 | Path | Responsibility |
-| --- | --- |
+| -- | -- |
 | `backend/` | Python 3.14, uv, FastAPI, SQLite, provider adapters and the worker |
 | `frontend/` | Pinned Node.js, strict TypeScript, Next.js and Tailwind |
 | `tests/unit/` | Isolated logic and components |
@@ -110,37 +110,34 @@ Use Python 3.14 for local development, container images, hooks and CI. Keep
 `.python-version`, the Python range in `pyproject.toml`, Ruff's `py314` target
 and the type checker aligned. Commit `uv.lock` alongside dependency changes.
 
-Run these checks from the repository root before committing. Use the same
-commands in CI once configured.
+Select Node.js 24.24.0 from `.nvmrc` and npm 12.2.3. Keep the pins in
+`package.json` aligned and commit `package-lock.json` with dependency changes.
+Install dependencies and hooks from the root of each checkout.
 
 ```sh
 uv lock --check
 uv sync --locked
-uv run --frozen ruff check .
-uv run --frozen ruff format --check .
-uv run --frozen ty check --error-on-warning
+npm ci
+npm exec -- playwright install chromium --only-shell
+uv run --frozen pre-commit install
 ```
 
-Select Node.js 24.24.0 from `.nvmrc` and npm 12.2.3. Keep the pins in
-`package.json` aligned and commit `package-lock.json` with dependency changes.
-Install the [test browser](README.md#run-the-tests) after the first
-`npm ci` and after Playwright updates. Stop Next.js and FastAPI before testing.
-The combined `npm test` runs pytest, Vitest and Playwright once each.
+Stop the development servers before verification. Run the production build
+before committing. The installed Git hook runs the staged file checks and
+all project checks on every commit. For a clean checkout or CI, use the
+following commands after installing locked dependencies.
 
 ```sh
-npm ci
-npm run lint
-npm run typecheck
-npm run format:check
-npm test -- --list
-npm test
+uv run --frozen pre-commit run --all-files --show-diff-on-failure
 npm run build
 ```
 
-Pre-commit is locked. Install hooks with `uv run --frozen pre-commit install`
-once the hook configuration lands. Run configured hooks and applicable builds
-before every commit. Inspect fixes and restage only the intended paths.
-Never bypass failures. Identify unavailable checks explicitly.
+The [hook configuration](.pre-commit-config.yaml) runs both lock checks,
+Ruff lint and format, ty, ESLint, TypeScript, Prettier and the test listing.
+Only the final `npm test` executes test bodies. Do not repeat the suites
+in the same job. Follow the [recovery steps](README.md#before-committing)
+to inspect fixes and restage intended changes. Never bypass failures.
+Identify unavailable checks explicitly.
 
 ## Review and handoff
 
