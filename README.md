@@ -72,21 +72,65 @@ profile or AI model.
    step 3 and run `npm run dev` in the second terminal. To try the production
    version, run `npm run build` followed by `npm start` in that terminal.
 
+## Run the tests
+
+1. Start in the Git checkout root with the Python, Node.js and npm versions
+   from [Quick start](#quick-start). Install the locked dependencies and the
+   Chromium test browser. Repeat the browser install after Playwright updates.
+
+   ```sh
+   uv sync --locked
+   npm ci
+   npm exec -- playwright install chromium --only-shell
+   ```
+
+2. Stop the development server and local API before a functional or full
+   run. Playwright starts Next.js on port 3105. The keyboard test needs
+   port 8000 free so it can observe a failed connection, start FastAPI,
+   retry from the browser and shut down its own server.
+3. Pick one command. The full run includes all three categories once.
+
+   | Scope | Command | What it checks |
+   | --- | --- | --- |
+   | Unit | `npm test -- unit` | Isolated logic and components, including how the web route handles malformed responses |
+   | Functional | `npm test -- functional` | Visible UI, API and CLI behavior, including Chromium recovery |
+   | Integration | `npm test -- integration` | Real boundaries such as Git file rules and test discovery |
+   | All | `npm test` | Every category across pytest, Vitest and Playwright |
+
+4. To inspect discovery without executing test bodies, run `npm test -- --list`.
+   Use `npm test -- functional --list` to narrow it to one category. Each line
+   gives the runner, file and case. The command checks collection against
+   the expected files and rejects repeated names in a file.
+
+### Where tests go
+
+Use one root `tests/` tree. The [test command](scripts/run_tests.py) checks
+tracked and untracked source filenames before running any category. It rejects
+misplaced tests, including tests alongside application code.
+
+| Runner | Filename | Directories under `tests/` |
+| --- | --- | --- |
+| pytest | `test_*.py` or `*_test.py` | `unit/`, `functional/`, `integration/` |
+| Vitest | `*.test.ts` or `*.test.tsx` | `unit/`, `integration/` |
+| Playwright | `*.spec.ts` | `functional/` |
+
+Keep fixtures and helpers in `tests/support/` or a pytest `conftest.py`.
+Give helpers plain names such as `local-api.ts`. Check existing cases before
+adding one. The [review rules](AGENTS.md#layout-and-checks) explain how to
+distinguish overlapping scenarios.
+
 ## Check the backend
 
-After setup, run these commands from the repository root. The functional
-test uses an in-process client, so you can stop the server first.
+Use these commands for Python quality checks from the repository root.
 
 ```sh
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen ty check --error-on-warning
-uv run --frozen pytest
 ```
 
-The functional test checks the exact health response. The integration tests
-check Git ignore and archive rules with fictional paths. To run one group,
-append `tests/functional` or `tests/integration` to the pytest command.
+For Python-only debugging, `uv run --frozen pytest` runs the Python cases
+already included in `npm test`.
 
 If the lock check fails, make sure `pyproject.toml` and `uv.lock` come from
 the same revision. Frozen commands use the existing lock without checking
@@ -94,24 +138,15 @@ for changes to the project requirements.
 
 ## Check the web app
 
-1. Stop the development server. From the repository root, install the locked
-   packages with `npm ci` if needed. Install the test browser on first use and
-   after a Playwright update.
+After [test setup](#run-the-tests), check frontend code and the production
+build from the repository root.
 
-   ```sh
-   npm exec -- playwright install chromium --only-shell
-   ```
-
-2. Run the checks. Playwright starts a separate server on port 3105 and
-   simulates API responses, so the Python server can stay off.
-
-   ```sh
-   npm run lint
-   npm run typecheck
-   npm run format:check
-   npm test
-   npm run build
-   ```
+```sh
+npm run lint
+npm run typecheck
+npm run format:check
+npm run build
+```
 
 If `npm ci` reports inconsistent dependencies, check that `package.json`
 and `package-lock.json` came from the same revision. Change `productName` in

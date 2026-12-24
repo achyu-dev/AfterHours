@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "format:check": "prettier --check .",
     "typecheck": "next typegen frontend && tsc --noEmit -p frontend/tsconfig.json",
-    "test": "playwright test"
+    "test": "uv run --frozen python scripts/run_tests.py"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
@@ -39,6 +39,7 @@
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0"
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
   }
 }
