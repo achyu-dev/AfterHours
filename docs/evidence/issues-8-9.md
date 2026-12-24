@@ -45,6 +45,14 @@ actionlint and local test runners. Model family GPT-6, exact variant unknown.
    production build passed. [Local reproduction](../../README.md#github-checks)
    covers the synthetic events and a clean single-revision run.
 
-The synthetic cases use no live forks or branch settings. Hosted results
-are reported on the PR. Ruleset configuration and invalid PR closure
+## Hosted verification
+
+Codex opened [PR #67](https://github.com/achyu-dev/AfterHours/pull/67)
+against `dev` with both issues linked. For `6fa21d6`, the
+[branch push](https://github.com/achyu-dev/AfterHours/actions/runs/51600212245)
+and [PR run](https://github.com/achyu-dev/AfterHours/actions/runs/51600214862)
+each passed planning, the isolated revision check and the final report
+check. A local clean clone also passed the production build and all 26
+tests. The fork, invalid target and rewritten history cases used synthetic
+inputs. No repository settings changed. Rulesets and invalid PR closure
 belong to [#10](https://github.com/achyu-dev/AfterHours/issues/10).
