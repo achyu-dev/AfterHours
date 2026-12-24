@@ -130,9 +130,18 @@ when [#58](https://github.com/achyu-dev/AfterHours/issues/58) is performed.
 For [#7](https://github.com/achyu-dev/AfterHours/issues/7), Codex installed
 local commit checks and tested failures in disposable Git repositories.
 The [hook verification record](issue-7.md) covers docs-only commits,
-lock drift, file checks and Markdown metadata. Add hosted results when
-[PR validation](https://github.com/achyu-dev/AfterHours/issues/8) and
-[per-commit checks](https://github.com/achyu-dev/AfterHours/issues/9) land.
+lock drift, file checks and Markdown metadata.
+
+For [#8](https://github.com/achyu-dev/AfterHours/issues/8) and
+[#9](https://github.com/achyu-dev/AfterHours/issues/9), Codex added
+read-only validation, branch push checks and per-commit PR checks. The
+[CI verification record](issues-8-9.md) distinguishes synthetic event
+tests from checks on GitHub.
+
+For [#10](https://github.com/achyu-dev/AfterHours/issues/10) and
+[#12](https://github.com/achyu-dev/AfterHours/issues/12), Codex tested
+the trusted closure workflow against a local API and checked contribution
+forms and dependency updates. See the [local verification record](issues-10-12.md).
 
 ## Adding evidence
 

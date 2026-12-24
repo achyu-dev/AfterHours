@@ -1,0 +1,35 @@
+name: Bug report
+description: Reproduce unexpected behavior with fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Redact credentials, local paths, personal data and confidential code.
+        Use fictional inputs. For vulnerabilities, follow the [security policy](https://github.com/achyu-dev/AfterHours/security/policy) without posting details here.
+  - type: input
+    id: setup
+    attributes:
+      label: Test environment
+      description: Give the revision, operating system and relevant tool versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a clean setup and use a fictional example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Summarize errors. Omit raw logs, screenshots with private data and configuration files.
+    validations:
+      required: true

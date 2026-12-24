@@ -1,0 +1,117 @@
+name: Revision checks
+
+"on":
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+env:
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  plan:
+    name: Validate event and plan checks
+    if: github.event_name == 'pull_request' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      # This step must stand alone. Even a local action would require a checkout.
+      - name: Validate event metadata
+        shell: bash
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          TARGET: ${{ github.event.pull_request.base.ref }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              if [[ -z "$SOURCE_REPO" || "$SOURCE_REPO" != "$GITHUB_REPOSITORY" ]]; then
+                echo "::error::The PR source must be this repository. Forks and missing sources are rejected."
+                exit 1
+              fi
+              if [[ "$TARGET" != dev && "$TARGET" != main ]]; then
+                echo "::error::The PR must target dev or main."
+                exit 1
+              fi
+              [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Missing PR base SHA"; exit 1; }
+              ;;
+            push)
+              [[ "$GITHUB_REF" == refs/heads/* ]] || { echo "::error::Expected a branch push"; exit 1; }
+              ;;
+            *) echo "::error::Unexpected event"; exit 1 ;;
+          esac
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Missing head SHA"; exit 1; }
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - id: plan
+        run: python .github/scripts/ci.py plan "$HEAD_SHA" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check batch ${{ matrix.batch }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - *checkout
+      - *python
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.1"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - name: Install the pinned npm CLI
+        working-directory: ${{ runner.temp }}
+        run: npm install --global npm@12.2.3 --ignore-scripts --no-audit --no-fund
+      - name: Check isolated revisions
+        env:
+          BATCH: ${{ matrix.batch }}
+        run: python .github/scripts/ci.py check "$HEAD_SHA" "$BASE_SHA" "$RUNNER_TEMP" "$BATCH"
+      - name: Save revision results
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: revisions-${{ matrix.batch }}
+          path: ${{ runner.temp }}/revisions-${{ matrix.batch }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  result:
+    name: ${{ github.event_name == 'pull_request' && 'PR policy and quality' || 'Branch push quality' }}
+    needs: [plan, check]
+    if: always() && (github.event_name == 'pull_request' || !github.event.deleted)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Reject a failed policy or incomplete run
+        if: needs.plan.result != 'success' || needs.check.result != 'success'
+        run: |
+          echo "::error::Policy, planning or revision checks did not succeed. See the failed job for details."
+          exit 1
+      - *checkout
+      - *python
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: revisions-*
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+      - name: Require exactly one passing result for every expected SHA
+        run: python .github/scripts/ci.py verify "$HEAD_SHA" "$BASE_SHA" "$RUNNER_TEMP/results"
