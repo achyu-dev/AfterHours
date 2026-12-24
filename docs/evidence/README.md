@@ -16,7 +16,8 @@ stages.
    [contributor instructions](../../AGENTS.md) and
    [integration tests](../../tests/integration/test_private_paths.py) are
    available. The [first backend endpoint](../../backend/main.py) checks
-   service health. The assistant and web interface are still planned.
+   service health. The local web app checks that connection. The assistant
+   is still planned.
 3. **Delivery.** A runnable release or live URL with setup instructions is
    outstanding. The delivery target is a local release. Verify a clean
    installation, review the license with the owner and complete the
@@ -71,6 +72,11 @@ typed health response and locked the Python toolchain in
 [PR #63](https://github.com/achyu-dev/AfterHours/pull/63).
 The [backend verification record](issue-4.md) documents the decisions,
 checks and remaining work.
+
+For [#5](https://github.com/achyu-dev/AfterHours/issues/5), Codex added
+the web app and pinned the frontend toolchain locally. The
+[web verification record](issue-5.md) covers the browser tests, real API
+recovery and failure checks.
 
 ### Test · 2026-12-23
 

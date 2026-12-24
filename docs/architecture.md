@@ -1,15 +1,27 @@
 # How AfterHours will plan an evening
 
-The [local API](../README.md#quick-start) currently exposes only
-`GET /health`. It returns a typed status without reading profiles, opening a
-database or contacting providers. The rest of this document describes the
-proposed design for a single-user installation.
+The [web app](../README.md#quick-start) uses Next.js, TypeScript and Tailwind.
+The browser supplies the local clock. Fonts and illustrations ship with the
+app. One [display name](../frontend/app/layout.tsx) controls the page title
+and header.
+
+On startup or manual retry, the browser requests `/api/health` on the same
+origin. The [web server](../frontend/app/api/health/route.ts) calls the fixed
+loopback address `http://127.0.0.1:8000/health` with a three-second timeout.
+It returns an empty 204 for a successful response with `status` equal to
+`ok`, or an empty 503 otherwise. Browser headers and upstream errors stay
+on their respective sides of this boundary. A failed check leaves the setup
+guide and retry button available.
+
+The [FastAPI service](../backend/main.py) currently exposes only `GET /health`.
+It reads no profiles and contacts no database or provider. The rest of this
+document describes the proposed design for a single-user installation.
 
 ## From a request to a change
 
-The web app will use Next.js, TypeScript and Tailwind. One Python 3.14
-application will expose a FastAPI service and run a dedicated background
-worker. The boxes below describe responsibilities within that installation.
+One Python 3.14 application will expose a FastAPI service and run a dedicated
+background worker. The boxes below describe responsibilities within that
+installation.
 
 ```mermaid
 flowchart TD
@@ -59,7 +71,6 @@ flowchart TD
    move an app-created flexible plan within the chosen window. Fixed plans
    stay put. Undo checks the original slot again.
 
-Keep the display name in one presentation setting, initially AfterHours.
 Use stable internal IDs for records, provider links and job keys so changing
 the name preserves ownership and history.
 

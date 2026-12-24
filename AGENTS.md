@@ -115,6 +115,21 @@ uv run --frozen ty check --error-on-warning
 uv run --frozen pytest
 ```
 
+Select Node.js 24.24.0 from `.nvmrc` and npm 12.2.3. Keep the pins in
+`package.json` aligned and commit `package-lock.json` with dependency changes.
+Install the [test browser](README.md#check-the-web-app) after the first
+`npm ci` and after Playwright updates. Stop any running Next.js dev server
+before testing.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm run format:check
+npm test
+npm run build
+```
+
 Pre-commit is locked. Install hooks with `uv run --frozen pre-commit install`
 once the hook configuration lands. Run configured hooks and applicable builds
 before every commit. Inspect fixes and restage only the intended paths.

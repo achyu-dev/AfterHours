@@ -5,12 +5,13 @@ for one person running it on a computer or home server. The first goal is to
 turn a half-remembered movie clue into a plan that fits your evening, then
 help you reschedule if something comes up.
 
-**Early development.** You can start a local API, check that it responds and
-run the privacy tests. The assistant, web interface and demo are still planned.
+**Early development.** The web app shows your local time and checks the
+connection to the API. The assistant and movie planning demo are still planned.
 
 ## Quick start
 
-Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/)
+and [Node.js 24.24.0 LTS](https://nodejs.org/en/download/archive/v24.24.0).
 The backend uses Python 3.14. You don't need an account, API key, personal
 profile or AI model.
 
@@ -46,9 +47,30 @@ profile or AI model.
 
    This confirms the API can answer requests. It does not check any external
    services. Only `GET /health` is available, so visiting `/` returns 404.
-   If port 8000 is busy, change the port in both the command and the URL.
+   Keep port 8000 available for this API so the web app can reach it.
 
-5. Press Ctrl+C in the server terminal to stop it. Repeat step 3 to restart.
+5. Open a second terminal in the same project directory. If you use nvm, run
+   `nvm install` and `nvm use` to select the version in `.nvmrc`. Check for
+   Node.js `v24.24.0` and npm `12.2.3`. If npm differs under nvm, run
+   `npm install --global npm@12.2.3` for the selected Node version before
+   running `npm ci`.
+
+   ```sh
+   node --version
+   npm --version
+   npm ci
+   npm run dev
+   ```
+
+6. Visit [the web app](http://127.0.0.1:3000). After a brief check, expect
+   **Local API connected**. To try recovery, stop the API with Ctrl+C and
+   refresh the page. Open **Setup guide** for restart instructions. Press
+   Escape to close it. Restart the API, then Tab to **Retry** and press
+   Enter. The status should update without a page reload.
+
+7. Press Ctrl+C in each terminal to stop the servers. To restart, repeat
+   step 3 and run `npm run dev` in the second terminal. To try the production
+   version, run `npm run build` followed by `npm start` in that terminal.
 
 ## Check the backend
 
@@ -69,6 +91,31 @@ append `tests/functional` or `tests/integration` to the pytest command.
 If the lock check fails, make sure `pyproject.toml` and `uv.lock` come from
 the same revision. Frozen commands use the existing lock without checking
 for changes to the project requirements.
+
+## Check the web app
+
+1. Stop the development server. From the repository root, install the locked
+   packages with `npm ci` if needed. Install the test browser on first use and
+   after a Playwright update.
+
+   ```sh
+   npm exec -- playwright install chromium --only-shell
+   ```
+
+2. Run the checks. Playwright starts a separate server on port 3105 and
+   simulates API responses, so the Python server can stay off.
+
+   ```sh
+   npm run lint
+   npm run typecheck
+   npm run format:check
+   npm test
+   npm run build
+   ```
+
+If `npm ci` reports inconsistent dependencies, check that `package.json`
+and `package-lock.json` came from the same revision. Change `productName` in
+[the layout](frontend/app/layout.tsx) to update the header and browser title.
 
 ## The first planned experience
 

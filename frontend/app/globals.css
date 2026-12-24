@@ -1,0 +1,226 @@
+@import "tailwindcss" source("./");
+
+:root {
+  color-scheme: dark;
+  font-family: "DM Sans Variable", sans-serif;
+  color: #fff9f3;
+  background: #100f29;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background:
+    url("/stars.svg") repeat-x top center / auto 58%,
+    radial-gradient(
+      ellipse 64% 60% at 51% 84%,
+      #ffa579 0%,
+      #ff92784a 40%,
+      transparent 76%
+    ),
+    linear-gradient(
+      #0c0e26 0%,
+      #22234d 31%,
+      #575088 52%,
+      #bb7e9b 64%,
+      #fdb28d 72%,
+      #765c93 86%,
+      #1f2146 100%
+    );
+}
+body::before,
+body::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+body::before {
+  top: 17%;
+  right: 19%;
+  width: clamp(46px, 5.6vw, 96px);
+  aspect-ratio: 1;
+  background: url("/moon.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 19px #ffdbab80);
+}
+body::after {
+  inset: 0;
+  background: url("/lake.svg") 50% bottom / max(100%, 121svh) 100% no-repeat;
+}
+
+header {
+  padding: clamp(1.35rem, 4.4vh, 3rem) clamp(1.25rem, 4.5vw, 5rem);
+}
+.mark {
+  background: url("./icon.svg") center / contain no-repeat;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+button {
+  cursor: pointer;
+  border-radius: 999px;
+  transition: background-color 160ms;
+}
+button:hover {
+  background-color: #ffffff17;
+}
+button:focus-visible {
+  outline: 3px solid #ffdea4;
+  outline-offset: 4px;
+}
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+  padding: 0 1.1rem;
+  min-height: 44px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  border: 1px solid #ffffff38;
+  background: #1b1c39;
+}
+main {
+  text-align: center;
+  padding: max(1rem, calc(27svh - 44px - clamp(2.7rem, 8.8vh, 6rem))) 1rem 40svh;
+}
+.date-line {
+  color: #e0dcf5;
+  letter-spacing: 0.165em;
+  font-size: clamp(0.69rem, 1vw, 0.82rem);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.date-line span {
+  margin-inline: 0.7rem;
+}
+h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(3.6rem, min(8.5vw, 13.5svh), 9rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin-block: 0.75rem clamp(1.5rem, 4svh, 3rem);
+}
+h1 em {
+  color: #f5d6c9;
+  margin-inline-start: 0.055em;
+}
+.connection {
+  display: flex;
+  align-items: center;
+  font-size: 0.93rem;
+  font-weight: 500;
+  gap: 1.05rem;
+  padding: 0.22rem 0.25rem 0.22rem 1.35rem;
+  border-radius: 999px;
+  background-color: #16172ed9;
+  border: 1px solid #ffffff36;
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 5px 24px #0604162b;
+}
+.indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  color: #ddd8ff;
+  background-color: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 13%, transparent);
+}
+[data-state="offline"] .indicator {
+  color: #ffad89;
+}
+[data-state="connected"] .indicator {
+  color: #72e4be;
+}
+.connection button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+  position: relative;
+}
+.connection button::before {
+  content: "";
+  position: absolute;
+  left: -0.15rem;
+  height: 1.2rem;
+  border-left: 1px solid #ffffff30;
+}
+[data-state="offline"] button {
+  padding-inline: 0.9rem;
+}
+dialog {
+  width: min(29rem, calc(100% - 2rem));
+  margin: auto;
+  padding: clamp(1.35rem, 5vw, 2rem);
+  background: #1a1b35;
+  color: #f8f6ff;
+  border: 1px solid #ffffff30;
+  border-radius: 1.4rem;
+}
+dialog::backdrop {
+  background: #06081abf;
+  backdrop-filter: blur(6px);
+}
+dialog ol,
+dialog p {
+  color: #d9d7ed;
+}
+dialog code {
+  display: block;
+  font-size: 0.875rem;
+  background: #0e0e21;
+  color: #fff;
+  margin-top: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 0.6rem;
+  overflow-wrap: anywhere;
+}
+@media (max-aspect-ratio: 1) {
+  body::before {
+    top: 15%;
+    right: 14%;
+  }
+  body::after {
+    background-position-x: 74%;
+  }
+  main {
+    padding-top: calc(29svh - 44px - clamp(2.7rem, 8.8vh, 6rem));
+  }
+  h1 {
+    font-size: clamp(2.95rem, 15vw, 6.5rem);
+  }
+}
+@media (max-width: 480px) {
+  .guide {
+    padding-inline: 0.82rem;
+    font-size: 0.8rem;
+  }
+  header {
+    padding-inline: 1rem;
+  }
+  .mark {
+    width: 1.85rem;
+  }
+  .date-line {
+    letter-spacing: 0.1em;
+  }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  body::before {
+    top: 24%;
+    right: 11%;
+  }
+  main {
+    padding-block: 0 30svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
