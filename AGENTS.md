@@ -4,6 +4,34 @@ AfterHours is a local, single-user assistant. Help the user turn interests into
 plans, explain choices and adapt when availability changes. Keep a working
 offline path with fictional data and no paid service.
 
+## Choose a project skill
+
+Open Codex inside this checkout. Use `/skills` or type `$` to select a skill.
+Choose the workflow that matches the request.
+
+| Skill and direct source | Use it for |
+| -- | -- |
+| [`$afterhours-implement`](.codex/skills/afterhours-implement/SKILL.md) | Take a selected issue through implementation and authorized handoff |
+| [`$afterhours-quality`](.codex/skills/afterhours-quality/SKILL.md) | Classify a test, verify a trusted revision or diagnose a failure |
+| [`$afterhours-review`](.codex/skills/afterhours-review/SKILL.md) | Review a diff or PR and report risks without changing it |
+
+Keep each definition in `.codex/skills/`. The relative directory links under
+`.agents/skills/` expose the same sources to discovery. If links appear as
+text files or a selector misses a skill, ask Codex to read and follow the
+linked source directly. Avoid making a second copy.
+
+Try this read-only example from the repository root.
+
+```text
+Read .codex/skills/afterhours-quality/SKILL.md and follow it.
+Which test category covers a keyboard retry in a real browser?
+Answer without running commands or editing files.
+```
+
+Expect a functional test under `tests/functional/` using Playwright.
+The [GitHub agent profiles](.github/agents/) are separate role descriptions.
+Use the [role guide](.github/CONTRIBUTING.md#contributor-roles) to choose one.
+
 ## Start with one issue
 
 1. Read the applicable instructions, issue, prerequisites and discussion. Check

@@ -35,6 +35,27 @@ for vulnerabilities.
    [CODEOWNERS](CODEOWNERS) from the base branch to request review when
    a PR is ready. The owner chooses the merge method and merges.
 
+## Contributor roles
+
+For Codex, use the [project skills and direct paths](../AGENTS.md#choose-a-project-skill).
+For a GitHub client that supports custom agents, select the role for the
+current task. Provide the issue and relevant sanitized context. Keep private
+files and credentials out of the workspace supplied to a hosted agent.
+
+| Profile | Task | Tools |
+| -- | -- | -- |
+| [Planning](agents/planning.agent.md) | Map dependencies and acceptance checks | Read, search |
+| [Implementation](agents/implementation.agent.md) | Edit scoped code and tests | Read, search, edit |
+| [Testing](agents/testing.agent.md) | Run checks on a trusted revision | Read, search, execute |
+| [Review](agents/review.agent.md) | Identify risks in a supplied diff | Read, search |
+| [Documentation](agents/documentation.agent.md) | Update guides and sanitized evidence | Read, search, edit |
+| [CI investigation](agents/ci-investigation.agent.md) | Trace sanitized failures to a job and revision | Read, search |
+
+Tool lists restrict what the client offers. Shell commands can still modify
+files. Use the tester only in a trusted environment. Supply public sources
+for research or flag missing verification. Role selection grants no approval
+to publish, change settings or merge.
+
 ## Checking a pull request
 
 1. Check **PR policy and quality** on the latest revision. Follow the
