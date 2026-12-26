@@ -6,7 +6,9 @@ turn a half-remembered movie clue into a plan that fits your evening, then
 help you reschedule if something comes up.
 
 **Early development.** The web app shows your local time and checks the
-connection to the API. The assistant and movie planning demo are still planned.
+connection to the API. An optional [approval demo](#try-a-local-approval)
+lets you preview and save a clock preference. The assistant and movie
+planning journey are still planned.
 
 See the [contribution guide](.github/CONTRIBUTING.md) for issues and pull
 requests. Report vulnerabilities using the [security policy](.github/SECURITY.md).
@@ -75,6 +77,41 @@ profile or AI model.
    step 3 and run `npm run dev` in the second terminal. To try the production
    version, run `npm run build` followed by `npm start` in that terminal.
 
+## Try a local approval
+
+Use the same locked Python and Node.js setup as in [Quick start](#quick-start).
+No SQLite server, account, provider credentials or model is needed.
+
+1. Stop any process you started on port 8000. Start the demo API from the
+   repository root. It creates an isolated SQLite database on first use.
+
+   ```sh
+   uv sync --locked
+   uv run --frozen uvicorn backend.demo:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
+   ```
+
+2. From another terminal in the same directory, run `npm ci` and
+   `npm run dev`. Open [the clock demo](http://127.0.0.1:3000/demo).
+   Use this exact origin. The API rejects requests from other hosts and ports.
+
+3. Check the fictional movie title, source and age. A new demo starts at
+   **9:30 PM**. Select **Preview format change**, review the before and
+   after values and select **Cancel**. The time should look the same.
+
+4. Preview again and select **Confirm change**. Expect **21:30**. Restart
+   the demo API and reload the page to verify persistence. Confirming the
+   reverse change restores the first format.
+
+5. Open two tabs and preview in both. Confirm in one tab, then try the
+   other. The older preview should fail. Reload to see the saved value.
+   Previews expire after at most five minutes.
+
+The demo only changes the display format of a fictional screening.
+The home page clock and personal calendars are unaffected. See the
+[storage, permissions and provider guide](docs/local-services.md) for
+recovery, retention, security boundaries and fixture checks. Stop both
+servers with Ctrl+C before running tests.
+
 ## Run the tests
 
 1. Start in the Git checkout root with the Python, Node.js and npm versions
@@ -88,7 +125,8 @@ profile or AI model.
    ```
 
 2. Stop the development server and local API before a functional or full
-   run. Playwright starts Next.js on port 3105. The keyboard test needs
+   run. Playwright starts Next.js on port 3105. The demo test uses a
+   temporary SQLite store. The keyboard test needs
    port 8000 free so it can observe a failed connection, start FastAPI,
    retry from the browser and shut down its own server.
 

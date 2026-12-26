@@ -13,9 +13,14 @@ It returns an empty 204 for a successful response with `status` equal to
 on their respective sides of this boundary. A failed check leaves the setup
 guide and retry button available.
 
-The [FastAPI service](../backend/main.py) currently exposes only `GET /health`.
-It reads no profiles and contacts no database or provider. The rest of this
-document describes the proposed design for a single-user installation.
+The [default FastAPI service](../backend/main.py) exposes only `GET /health`.
+It reads no profiles and contacts no database or provider. The optional
+[approval demo](../backend/demo.py) runs on the same port in a separate
+startup mode. The [demo page](../frontend/app/demo/page.tsx) requests a
+session, a preview and a decision directly from that loopback API. Typed
+fixtures, UTC clocks, migrations and approval checks are described in
+[local services](local-services.md). The remaining sections describe the
+planned single-user installation.
 
 ## From a request to a change
 

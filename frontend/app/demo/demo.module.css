@@ -1,0 +1,145 @@
+.demo {
+  padding: clamp(0.5rem, 4svh, 3rem) 1rem 3rem;
+}
+
+.panel {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: #151632f5;
+  box-shadow: 0 18px 60px #08091f55;
+  border: 1px solid #ffffff30;
+  border-radius: 1.6rem;
+}
+
+.panel h1 {
+  font-size: clamp(2.3rem, 8vw, 3.4rem);
+  margin-block: 0.5rem 1.4rem;
+}
+
+.eyebrow,
+.panel button,
+.actions,
+.change {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  color: #f5cebe;
+}
+
+.showing {
+  background: linear-gradient(155deg, #373461, #282747);
+  border: 1px solid #ffffff21;
+  padding: 1.2rem;
+  border-radius: 1rem;
+  font-size: 0.88rem;
+  color: #ede7ff;
+}
+
+.panel h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #fff9f3;
+  margin-top: 0.6rem;
+}
+
+.time {
+  color: #ffdec5;
+  font:
+    3.2rem / 1.15 "Instrument Serif",
+    Georgia,
+    serif;
+  margin-block: 0.45rem;
+}
+
+.source,
+.review p,
+.panel [role="status"] {
+  color: #d6d1eb;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.source {
+  margin-block: 0.85rem 1.25rem;
+}
+
+.panel [role="status"]:not(:empty),
+.panel [role="status"] + button,
+.review p + p {
+  margin-top: 0.75rem;
+}
+
+.review {
+  border-top: 1px solid #ffffff30;
+  padding-top: 0.6rem;
+}
+
+.change {
+  flex-wrap: wrap;
+  margin-block: 0.9rem;
+  color: #ffdbc1;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.actions {
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.panel button {
+  min-height: 46px;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid #ffffff47;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin-inline: auto;
+}
+
+.actions button {
+  flex: auto;
+}
+
+.panel button.primary {
+  background: #ffcfb2;
+  color: #201832;
+}
+
+.panel button.primary:hover {
+  background: #ffe1cb;
+}
+
+.panel button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+@media (max-width: 480px), (max-height: 820px) {
+  .demo {
+    padding-block: 0.25rem 1.25rem;
+  }
+  .panel {
+    padding-block: 1.15rem;
+  }
+  .panel h1 {
+    margin-bottom: 0.85rem;
+  }
+  .showing {
+    padding: 0.85rem;
+  }
+  .source {
+    margin-block: 0.65rem;
+  }
+  .review {
+    padding-top: 0.15rem;
+  }
+}
