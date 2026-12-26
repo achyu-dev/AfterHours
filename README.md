@@ -7,7 +7,9 @@ help you reschedule if something comes up.
 
 **Early development.** The web app shows your local time and checks the
 connection to the API. The [offline assistant](#try-the-offline-assistant)
-supports fictional suggestions, draft dates and session timers. The
+supports fictional suggestions, draft dates and session timers. You can
+[review local history](#inspect-or-clear-history) and optionally
+[use a local model](#try-local-paraphrases) for paraphrases. The
 [approval demo](#try-a-local-approval) saves a clock preference. Movie
 clue resolution and calendar scheduling are still planned.
 
@@ -110,6 +112,38 @@ profile or AI model.
    The demo always reads that public example. Never put personal details
    there. Follow [private profile setup](#use-a-private-profile) to try
    changes in an ignored local file.
+
+## Inspect or clear history
+
+1. Start the [offline assistant](#try-the-offline-assistant). Try
+   **Sample plan**, then open **History** in chat. Choose **Conversation
+   references** to see when the local session last used its selection.
+2. Choose **Preview clear**. Check the category, database mode and total.
+   The preview covers that category across all pages and sessions in
+   the current mode. Choose **Cancel** and verify the record remains.
+3. Preview again and choose **Confirm clear**. This removes the selected
+   history permanently. Close the dialog and type `move that to Friday`.
+   Expect a clarification. A running or pending timer stays available.
+4. Try **Actions** after confirming a demo timer. Dismissal and
+   notification lists stay empty until a producer records an outcome.
+   See [retention and recovery](docs/local-services.md#history-and-retention)
+   before clearing real data.
+
+## Try local paraphrases
+
+The default demo requires no weights. To use your own small GGUF model,
+follow [local model setup](docs/local-services.md#local-model-setup).
+With that server on loopback port 8080, stop the previous demo API and run
+
+```sh
+uv run --frozen uvicorn backend.demo:model_demo --factory --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
+```
+
+Refresh [chat](http://127.0.0.1:3000/chat). Try `Could you suggest a way to spend my evening?` then `I'd like the top pick`. Look for **Local model**
+in the checked source. A small model can misclassify a request. Confirm
+the interpretation before continuing. Stop the model and repeat the first
+question to exercise the failure path. **Show ideas**, `the first one` and
+timer controls still work. Restart the regular demo API to turn inference off.
 
 ## Use a private profile
 

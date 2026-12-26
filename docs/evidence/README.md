@@ -164,6 +164,12 @@ read-only profile reloads and a limited offline assistant. The
 [verification record](issues-17-18.md) covers profile isolation, follow-ups
 and session timer approvals.
 
+For [#19](https://github.com/achyu-dev/AfterHours/issues/19) and
+[#20](https://github.com/achyu-dev/AfterHours/issues/20), Codex added
+optional local paraphrases and scoped history controls. The
+[verification record](issues-19-20.md) covers inference failures, privacy,
+concurrent updates, transactional clearing and browser recovery.
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

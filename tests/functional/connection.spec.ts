@@ -157,3 +157,47 @@ test("structured timer and text correction share one approval", async ({
   await page.reload();
   await expect(page.getByRole("timer")).toContainText("left");
 });
+
+test("history previews a scope, cancels and forgets only references", async ({
+  startApi,
+  page,
+}) => {
+  await startApi("demo");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/chat");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Timer").click();
+  await button("Preview timer").click();
+  await button("Confirm timer").click();
+  await button("Sample plan").click();
+  await expect(page.getByText(/Selected · Screening/)).toBeVisible();
+  await page.route(
+    "**/local/history",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await button("History").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("Couldn’t verify");
+  await button("Refresh history").click();
+  await expect(dialog).toContainText("runtime/demo/afterhours.sqlite3");
+  await button("Preview clear").click();
+  await expect(dialog).toContainText("Clear 1 record");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toContainText("Cancelled. Nothing cleared.");
+  await expect(dialog).toContainText("Conversation · 1 linked");
+  await button("Preview clear").click();
+  await button("Confirm clear").click();
+  await expect(dialog).toContainText("Cleared 1 record.");
+  await expect(dialog).toContainText("No records");
+  await dialog.getByRole("combobox").selectOption("actions");
+  await expect(dialog).toContainText("Session timer · applied");
+  await button("Close history").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("log")).not.toContainText("Screening");
+  const input = page.getByRole("textbox", { name: "Message" });
+  await input.fill("tomorrow");
+  await input.press("Enter");
+  await expect(page.getByRole("log")).toContainText("Which item");
+});

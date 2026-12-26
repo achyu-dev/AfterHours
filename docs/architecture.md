@@ -25,8 +25,11 @@ The [chat page](../frontend/app/chat/page.tsx) sends text and forms to
 one [assistant](../backend/assistant.py). The limited grammar covers
 fixture choices, dates and session timers. An explicit private startup
 mode enables read-only [profile loading](../backend/profile.py) in place
-of the fictional example. The following design includes future work
-such as voice, model inference, scheduling and provider connections.
+of the fictional example. Optional [local inference](local-services.md#local-model-setup)
+classifies unmatched phrases with a small allowlist of outputs. A separate
+[history service](local-services.md#history-and-retention) verifies an
+explicit preview and confirmation before deleting activity. The following
+design includes future work such as voice, scheduling and provider connections.
 
 ## From a request to a change
 

@@ -11,15 +11,7 @@ from backend.approvals import TIMER_ACTION, digest
 from backend.clock import ManualClock
 from backend.demo import COOKIE, WEB_ORIGIN, _create_local, create_demo
 from backend.storage import Database
-
-
-def connect(app) -> TestClient:
-    return TestClient(
-        app,
-        base_url="http://127.0.0.1:8000",
-        client=("127.0.0.1", 5001),
-        headers={"Origin": WEB_ORIGIN, "X-AfterHours": "demo"},
-    )
+from tests.support.chat import connect, turn
 
 
 @pytest.fixture
@@ -37,10 +29,6 @@ def client(store: Database, clock: ManualClock) -> Generator[TestClient]:
     with connect(create_demo(store, clock)) as api:
         api.post("/local/workspace", json={}).raise_for_status()
         yield api
-
-
-def turn(client: TestClient, revision: int, kind: str, **args):
-    return client.post("/local/turn", json={"revision": revision, "intent": {"kind": kind, **args}})
 
 
 def test_plan_reference_reopens_in_local_zone_and_expires(

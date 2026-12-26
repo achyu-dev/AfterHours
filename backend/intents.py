@@ -64,6 +64,10 @@ class Clarify(Exception):
     """Messages here are fixed application copy, never interpolated user input."""
 
 
+class Unrecognized(Clarify):
+    """Only unrecognized text is eligible for optional local inference."""
+
+
 def parse(text: str, results: tuple[str, ...]) -> Intent:
     phrase = " ".join(text.casefold().split()).rstrip(".?!")
     if phrase in {
@@ -102,4 +106,4 @@ def parse(text: str, results: tuple[str, ...]) -> Intent:
         raise Clarify("Which day? Try “move that to Friday” after selecting one item.")
     if phrase in {"yes", "confirm", "approve"}:
         raise Clarify("Use the confirmation button on a specific preview.")
-    raise Clarify("I can’t do that here. Try “ideas”, “plans” or “timer for 5 minutes”.")
+    raise Unrecognized("I can’t do that here. Try “ideas”, “plans” or “timer for 5 minutes”.")

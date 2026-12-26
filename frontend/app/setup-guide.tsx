@@ -58,7 +58,7 @@ export default function SetupGuide() {
         </ol>
         <p className="mt-6 border-t border-white/15 pt-4 text-sm">
           {chat
-            ? "The demo uses fictional preferences. See the README for private profile setup."
+            ? "The demo uses fictional preferences. Open History to review activity. The README covers optional local models and private profiles."
             : demo
               ? "Only the demo clock format can change. The screening is fictional."
               : "This check only confirms that the local API is running. No account or AI model is required."}

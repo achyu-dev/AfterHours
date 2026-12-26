@@ -43,6 +43,23 @@ MIGRATIONS = (
             revision INTEGER NOT NULL, state TEXT NOT NULL
         ) STRICT""",
     ),
+    (
+        "ALTER TABLE approvals ADD COLUMN finished_at INTEGER",
+        """CREATE TABLE event_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            scope TEXT NOT NULL CHECK(scope IN ('dismissals','notifications')),
+            outcome TEXT NOT NULL CHECK(
+                (scope='dismissals' AND outcome IN ('dismissed','restored')) OR
+                (scope='notifications' AND outcome IN ('sent','failed','skipped'))),
+            occurred_at INTEGER NOT NULL
+        ) STRICT""",
+        """CREATE TABLE history_previews (
+            key TEXT PRIMARY KEY NOT NULL,
+            session_digest TEXT NOT NULL REFERENCES sessions(digest) ON DELETE CASCADE,
+            scope TEXT NOT NULL, fingerprint TEXT NOT NULL, count INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL, UNIQUE(session_digest,scope)
+        ) STRICT""",
+    ),
 )
 
 

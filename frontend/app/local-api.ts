@@ -1,5 +1,14 @@
 export async function send(
-  path: "session" | "preview" | "decision" | "workspace" | "reload" | "turn",
+  path:
+    | "session"
+    | "preview"
+    | "decision"
+    | "workspace"
+    | "reload"
+    | "turn"
+    | "history"
+    | "history/preview"
+    | "history/decision",
   data: object,
   signal?: AbortSignal,
 ): Promise<unknown> {
