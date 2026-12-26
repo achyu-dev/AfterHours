@@ -124,9 +124,9 @@ class Approvals:
             )
             if not enabled:
                 db.execute(
-                    """UPDATE approvals SET outcome='revoked'
+                    """UPDATE approvals SET outcome='revoked', finished_at=?
                        WHERE actor=? AND action=? AND target=? AND outcome='pending'""",
-                    scope,
+                    (int(self.clock.now().timestamp()), *scope),
                 )
 
     def session_token(self, existing: str) -> str:
@@ -134,7 +134,8 @@ class Approvals:
             now = int(self.clock.now().timestamp())
             db.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
             db.execute(
-                "UPDATE approvals SET outcome='expired' WHERE outcome='pending' AND expires_at<=?",
+                """UPDATE approvals SET outcome='expired', finished_at=expires_at
+                   WHERE outcome='pending' AND expires_at<=?""",
                 (now,),
             )
             known = db.execute(
@@ -194,12 +195,18 @@ class Approvals:
             # Consume exactly the server's pending preview inside the same write transaction.
             outcome = "applied" if decision.choice == "confirm" else "cancelled"
             claimed = db.execute(
-                """UPDATE approvals SET outcome=:outcome
+                """UPDATE approvals SET outcome=:outcome, finished_at=:now
                    WHERE outcome='pending' AND idempotency_key=:idempotency_key
                    AND session_digest=:session AND actor=:actor AND action=:action
                    AND target=:target AND revision=:revision AND previous=:previous
                    AND proposed=:proposed AND expires_at=:expires_at""",
-                {**preview.model_dump(), "session": session, "actor": actor, "outcome": outcome},
+                {
+                    **preview.model_dump(),
+                    "session": session,
+                    "actor": actor,
+                    "outcome": outcome,
+                    "now": now,
+                },
             )
             if claimed.rowcount != 1:
                 raise Conflict
@@ -213,8 +220,9 @@ class Approvals:
             if changed.rowcount != 1:
                 raise Conflict
             db.execute(
-                "UPDATE approvals SET outcome='stale' WHERE target=? AND outcome='pending'",
-                (preview.target,),
+                """UPDATE approvals SET outcome='stale', finished_at=?
+                   WHERE target=? AND outcome='pending'""",
+                (now, preview.target),
             )
             return _current(db, actor)
 
@@ -296,11 +304,13 @@ def decide_timer(
         if preview.expires_at <= now or now + preview.minutes * 60 > expiry:
             raise Conflict
     claimed = db.execute(
-        """UPDATE approvals SET outcome=? WHERE idempotency_key=? AND session_digest=?
+        """UPDATE approvals SET outcome=?, finished_at=?
+           WHERE idempotency_key=? AND session_digest=?
            AND actor=? AND action=? AND target=? AND revision=? AND previous=?
            AND proposed=? AND expires_at=? AND outcome='pending'""",
         (
             "applied" if confirm else "cancelled",
+            now,
             preview.key,
             session,
             ACTOR,
