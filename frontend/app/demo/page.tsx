@@ -2,6 +2,7 @@
 
 import { ArrowRight, Clock3, Film, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
+import { send } from "../local-api";
 import styles from "./demo.module.css";
 
 type Format = "12h" | "24h";
@@ -70,23 +71,6 @@ function isPreview(value: unknown, current: Setting): value is Preview {
     Number.isSafeInteger(value.expires_at) &&
     typeof value.idempotency_key === "string"
   );
-}
-
-async function send(
-  path: "session" | "preview" | "decision",
-  data: object,
-  signal?: AbortSignal,
-): Promise<unknown> {
-  const response = await fetch(`http://127.0.0.1:8000/local/${path}`, {
-    method: "POST",
-    credentials: "include",
-    redirect: "error",
-    headers: { "Content-Type": "application/json", "X-AfterHours": "demo" },
-    body: JSON.stringify(data),
-    signal: signal ?? AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error("Check the local session");
-  return response.json();
 }
 
 export default function Demo() {

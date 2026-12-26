@@ -6,7 +6,9 @@ import { useRef } from "react";
 
 export default function SetupGuide() {
   const guide = useRef<HTMLDialogElement>(null);
-  const demo = usePathname() === "/demo";
+  const pathname = usePathname();
+  const chat = pathname === "/chat";
+  const demo = pathname === "/demo" || chat;
 
   return (
     <>
@@ -50,14 +52,16 @@ export default function SetupGuide() {
           </li>
           <li>
             {demo
-              ? "Reload http://127.0.0.1:3000/demo to open the local session."
+              ? `Reload http://127.0.0.1:3000${pathname} to open the local session.`
               : "Close this guide and use the refresh button to check the connection again."}
           </li>
         </ol>
         <p className="mt-6 border-t border-white/15 pt-4 text-sm">
-          {demo
-            ? "Only the demo clock format can change. The screening is fictional."
-            : "This check only confirms that the local API is running. No account or AI model is required."}
+          {chat
+            ? "The demo uses fictional preferences. See the README for private profile setup."
+            : demo
+              ? "Only the demo clock format can change. The screening is fictional."
+              : "This check only confirms that the local API is running. No account or AI model is required."}
         </p>
       </dialog>
     </>

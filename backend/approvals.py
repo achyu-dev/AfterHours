@@ -14,6 +14,8 @@ from backend.storage import Database
 ACTOR = "local"
 ACTION = "set_clock_format"
 TARGET = "demo.clock"
+TIMER_ACTION = "session_timer"
+TIMER_TARGET = "demo.countdown"
 SESSION_SECONDS = 3600
 APPROVAL_SECONDS = 300
 type Format = Literal["12h", "24h"]
@@ -56,7 +58,11 @@ class Decision(Message):
 
 def permitted(actor: str, action: str, target: str, *, granted: bool = False) -> bool:
     # A grant cannot create an action or confer ownership of another resource.
-    return granted and (actor, action, target) == (ACTOR, ACTION, TARGET)
+    return (
+        granted
+        and actor == ACTOR
+        and (action, target) in {(ACTION, TARGET), (TIMER_ACTION, TIMER_TARGET)}
+    )
 
 
 def digest(token: str) -> str:
@@ -103,6 +109,10 @@ class Approvals:
             )
             if created.rowcount:
                 db.execute("INSERT INTO grants VALUES (?, ?, ?, 1)", (ACTOR, ACTION, TARGET))
+            db.execute(
+                "INSERT OR IGNORE INTO grants VALUES (?, ?, ?, 1)",
+                (ACTOR, TIMER_ACTION, TIMER_TARGET),
+            )
 
     def set_clock_grant(self, *, enabled: bool) -> None:
         """Trusted application configuration only. Never exposed to a request handler."""
@@ -119,7 +129,7 @@ class Approvals:
                     scope,
                 )
 
-    def open_session(self, existing: str) -> tuple[str, Setting]:
+    def session_token(self, existing: str) -> str:
         with self.store.transaction() as db:
             now = int(self.clock.now().timestamp())
             db.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
@@ -136,7 +146,12 @@ class Approvals:
                     "INSERT INTO sessions VALUES (?, ?, ?)",
                     (digest(existing), ACTOR, now + SESSION_SECONDS),
                 )
-            return existing, _current(db, ACTOR)
+            return existing
+
+    def open_session(self, existing: str) -> tuple[str, Setting]:
+        token = self.session_token(existing)
+        with self.store.transaction(write=False) as db:
+            return token, _current(db, ACTOR)
 
     def propose(self, token: str, change: Change) -> Preview:
         session = digest(token)
@@ -202,3 +217,103 @@ class Approvals:
                 (preview.target,),
             )
             return _current(db, actor)
+
+
+def require_session(db: sqlite3.Connection, session: str, now: int) -> int:
+    row = db.execute(
+        "SELECT expires_at FROM sessions WHERE digest=? AND actor=? AND expires_at>?",
+        (session, ACTOR, now),
+    ).fetchone()
+    if not row:
+        raise Denied
+    return row[0]
+
+
+class TimerPreview(Message):
+    key: str = Field(pattern=r"^[a-f0-9]{32}$")
+    minutes: int = Field(ge=0, le=30)
+    expires_at: int
+
+
+def _allow_timer(db: sqlite3.Connection, session: str, now: int) -> int:
+    expires = require_session(db, session, now)
+    grant = db.execute(
+        "SELECT enabled FROM grants WHERE actor=? AND action=? AND target=?",
+        (ACTOR, TIMER_ACTION, TIMER_TARGET),
+    ).fetchone()
+    if not permitted(ACTOR, TIMER_ACTION, TIMER_TARGET, granted=bool(grant and grant[0])):
+        raise Denied
+    return expires
+
+
+def preview_timer(
+    db: sqlite3.Connection,
+    session: str,
+    now: int,
+    revision: int,
+    minutes: int,
+    previous: int | None,
+) -> TimerPreview:
+    expiry = _allow_timer(db, session, now)
+    if now + minutes * 60 > expiry:
+        raise Conflict
+    preview = TimerPreview(
+        key=secrets.token_hex(16), minutes=minutes, expires_at=min(expiry, now + APPROVAL_SECONDS)
+    )
+    db.execute(
+        """INSERT INTO approvals
+           (idempotency_key, session_digest, actor, action, target, revision, previous,
+            proposed, expires_at, outcome) VALUES (?,?,?,?,?,?,?,?,?,'pending')""",
+        (
+            preview.key,
+            session,
+            ACTOR,
+            TIMER_ACTION,
+            TIMER_TARGET,
+            revision,
+            str(previous or 0),
+            str(minutes),
+            preview.expires_at,
+        ),
+    )
+    return preview
+
+
+def decide_timer(
+    db: sqlite3.Connection,
+    session: str,
+    now: int,
+    revision: int,
+    preview: TimerPreview,
+    previous: int | None,
+    *,
+    confirm: bool,
+) -> int | None:
+    if confirm:
+        expiry = _allow_timer(db, session, now)
+        if not preview.minutes and (previous or 0) <= now:
+            raise Conflict
+        if preview.expires_at <= now or now + preview.minutes * 60 > expiry:
+            raise Conflict
+    claimed = db.execute(
+        """UPDATE approvals SET outcome=? WHERE idempotency_key=? AND session_digest=?
+           AND actor=? AND action=? AND target=? AND revision=? AND previous=?
+           AND proposed=? AND expires_at=? AND outcome='pending'""",
+        (
+            "applied" if confirm else "cancelled",
+            preview.key,
+            session,
+            ACTOR,
+            TIMER_ACTION,
+            TIMER_TARGET,
+            revision,
+            str(previous or 0),
+            str(preview.minutes),
+            preview.expires_at,
+        ),
+    )
+    if not claimed.rowcount:
+        raise Conflict
+    if not confirm:
+        return previous
+    return now + 60 * preview.minutes if preview.minutes else None

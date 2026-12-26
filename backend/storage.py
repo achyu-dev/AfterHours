@@ -37,6 +37,12 @@ MIGRATIONS = (
         ) STRICT""",
         "CREATE INDEX pending_by_target ON approvals(target) WHERE outcome = 'pending'",
     ),
+    (
+        """CREATE TABLE conversations (
+            session_digest TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE,
+            revision INTEGER NOT NULL, state TEXT NOT NULL
+        ) STRICT""",
+    ),
 )
 
 

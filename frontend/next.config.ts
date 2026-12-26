@@ -6,7 +6,7 @@ const config: NextConfig = {
   headers() {
     return Promise.resolve([
       {
-        source: "/demo",
+        source: "/:page(demo|chat)",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
         ],

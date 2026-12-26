@@ -6,9 +6,10 @@ turn a half-remembered movie clue into a plan that fits your evening, then
 help you reschedule if something comes up.
 
 **Early development.** The web app shows your local time and checks the
-connection to the API. An optional [approval demo](#try-a-local-approval)
-lets you preview and save a clock preference. The assistant and movie
-planning journey are still planned.
+connection to the API. The [offline assistant](#try-the-offline-assistant)
+supports fictional suggestions, draft dates and session timers. The
+[approval demo](#try-a-local-approval) saves a clock preference. Movie
+clue resolution and calendar scheduling are still planned.
 
 See the [contribution guide](.github/CONTRIBUTING.md) for issues and pull
 requests. Report vulnerabilities using the [security policy](.github/SECURITY.md).
@@ -77,6 +78,67 @@ profile or AI model.
    step 3 and run `npm run dev` in the second terminal. To try the production
    version, run `npm run build` followed by `npm start` in that terminal.
 
+## Try the offline assistant
+
+1. Use the tool versions in [Quick start](#quick-start). Stop the health
+   server if it is already running. From the repository root start the
+   fictional demo API.
+
+   ```sh
+   uv sync --locked
+   uv run --frozen uvicorn backend.demo:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
+   ```
+
+2. In another terminal run `npm ci`, then `npm run dev`. Open
+   [the assistant](http://127.0.0.1:3000/chat) using that exact origin.
+   The limited parser works with no model, network provider or credentials.
+
+3. Type `show ideas`, then `tomorrow`. Expect a question about which item
+   you mean. Type `the first one`, `what about tomorrow?`, then
+   `actually, move that to Friday`. Check the selected title and corrected
+   date. Choose **Cancel** and ask for `the first one` again. The prior
+   selection should be gone. **Sample plan** provides a fictional plan for
+   the same follow-ups. Dates are drafts. No calendar is written.
+
+4. Try **Timer** or type `timer for 5 minutes`. Correct the length with
+   `timer for 2 minutes`. Review the preview, then confirm or cancel it.
+   A confirmed countdown survives page reload during this local session.
+   It has no background notification or delivery. Use **Stop timer** and
+   confirm to end it early.
+
+5. Open **Settings** to check the fictional [example](USER.example.md).
+   The demo always reads that public example. Never put personal details
+   there. Follow [private profile setup](#use-a-private-profile) to try
+   changes in an ignored local file.
+
+## Use a private profile
+
+1. On a trusted single-user machine, copy `USER.example.md` to the
+   repository root as `USER.md` only if you have no existing profile.
+   Keep the original example fictional. Never include credentials.
+
+   ```sh
+   test -e USER.md || cp -n USER.example.md USER.md
+   git check-ignore USER.md
+   ```
+
+2. Stop the demo API and explicitly select private profile mode.
+
+   ```sh
+   uv run --frozen uvicorn backend.demo:personal --factory --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
+   ```
+
+3. Refresh [the assistant](http://127.0.0.1:3000/chat). Edit the local
+   profile in your editor. Choose **Settings** and **Reload profile**.
+   Try a fictional city change, then an invalid timezone such as
+   `Invalid/Example`. The last valid display should remain. Restore the
+   valid timezone and reload again.
+
+The file is read-only to the app. Recognized settings appear in your local
+browser. Unknown sections stay private. This mode uses its own session
+store and fictional catalog. Timer and clock changes are disabled.
+See [profile syntax and session retention](docs/local-services.md#profiles-and-conversation).
+
 ## Try a local approval
 
 Use the same locked Python and Node.js setup as in [Quick start](#quick-start).
@@ -106,7 +168,7 @@ No SQLite server, account, provider credentials or model is needed.
    other. The older preview should fail. Reload to see the saved value.
    Previews expire after at most five minutes.
 
-The demo only changes the display format of a fictional screening.
+The clock page only changes the display format of a fictional screening.
 The home page clock and personal calendars are unaffected. See the
 [storage, permissions and provider guide](docs/local-services.md) for
 recovery, retention, security boundaries and fixture checks. Stop both

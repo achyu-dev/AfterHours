@@ -158,6 +158,12 @@ versioned SQLite storage, typed fixtures and a reversible local approval.
 The [verification record](issues-14-16.md) covers rollback, concurrency,
 untrusted data and browser behavior.
 
+For [#17](https://github.com/achyu-dev/AfterHours/issues/17) and
+[#18](https://github.com/achyu-dev/AfterHours/issues/18), Codex added
+read-only profile reloads and a limited offline assistant. The
+[verification record](issues-17-18.md) covers profile isolation, follow-ups
+and session timer approvals.
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

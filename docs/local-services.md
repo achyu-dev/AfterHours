@@ -2,14 +2,52 @@
 
 [Try the approval demo](../README.md#try-a-local-approval) with fictional
 data. Only the explicit demo startup enables clock changes. The default
-health service never initializes a database. Neither mode reads a profile
-or sends data to providers.
+health service never initializes a database. All catalog results are
+fictional and no profile information leaves the device.
+
+## Profiles and conversation
+
+1. [Example startup](../README.md#try-the-offline-assistant) selects
+   `USER.example.md`. [Private startup](../README.md#use-a-private-profile)
+   selects only the root `USER.md`. The API accepts no client-supplied file
+   path. Keep the service and browser on a trusted machine. Local processes
+   can impersonate browser requests. Never expose this API on a network.
+2. The [reader](../backend/profile.py) accepts UTF-8 Markdown up to 64 KiB.
+   Use headings and bullets like the [example](../USER.example.md).
+   List interests individually. Use comma-separated lists for modes,
+   event topics and days. Days use Mon through Sun. Times use HH:MM,
+   with 00:00 for midnight. End times before the start fall on the next
+   day. Provide an IANA timezone, a gap of 0 to 240 minutes and yes or no
+   for preferences. Permission requests cannot enable actions.
+3. Missing fields use the displayed fictional defaults with a warning.
+   The last valid snapshot stays in memory through a failed reload.
+   On initial failure the app reports defaults. Reload only after saving
+   a complete edit. Unknown sections remain in the file and are excluded
+   from settings responses. The app never rewrites the profile.
+4. `POST /local/workspace` opens a session. `POST /local/reload` refreshes
+   the parsed settings. `POST /local/turn` validates a session revision and
+   a [typed intent](../backend/intents.py). Text and button requests share
+   one handler. Entertainment mode order ranks fixture choices. Relative
+   dates use the selected timezone. A named weekday means the next occurrence
+   after today. Scheduling preferences are visible for future planning.
+5. The browser holds the last 12 exchanges in memory. SQLite keeps one
+   conversation per session with up to three reference IDs, selection,
+   draft date and timer state. Selections expire 30 minutes after listing.
+   A new list replaces the old one. Session cleanup removes the associated
+   conversation. Reloading discards visible messages. No raw chat or
+   Markdown is inserted into SQLite.
+6. A demo timer lasts 1 to 30 whole minutes and must fit inside the session.
+   Starting, replacing or stopping one requires an exact preview and
+   explicit confirmation. The policy checks the grant, session, deadline,
+   previous timer and revision before consuming the one-use key. A corrected
+   preview supersedes the old one. Cancellation discards the preview or
+   clears the current draft. No timer is delivered after closing the page.
 
 ## Storage and recovery
 
 1. [Database](../backend/storage.py) takes a root directory and a mode.
    Demo startup opens `runtime/demo/afterhours.sqlite3`. The separate
-   `runtime/live/afterhours.sqlite3` path is reserved for live services.
+   `runtime/live/afterhours.sqlite3` path holds private-mode session state.
    Never share, link or commit either store. Use a local filesystem.
    Tests pass temporary roots for both modes. Python's `sqlite3` module needs
    SQLite 3.37 or newer for [strict tables](https://www.sqlite.org/stricttables.html).
