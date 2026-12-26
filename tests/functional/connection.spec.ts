@@ -1,6 +1,31 @@
 import { expect } from "@playwright/test";
 import { test } from "../support/local-api";
 
+test("a local preview can be declined or applied and survives reload", async ({
+  page,
+  startApi,
+}) => {
+  await startApi("demo");
+  const response = await page.goto("/demo");
+  expect(response?.headers()["content-security-policy"]).toContain(
+    "frame-ancestors 'none'",
+  );
+  const propose = page.getByRole("button", { name: "Preview format change" });
+  const screening = page.getByText("A Lantern at Dusk");
+  await expect(screening).toBeVisible();
+  await expect(page.getByText("9:30 PM", { exact: true })).toBeVisible();
+  await propose.click();
+  await expect(page.getByText(/24-hour · 21:30/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("status")).toContainText("Cancelled");
+  await expect(page.getByText("9:30 PM", { exact: true })).toBeVisible();
+  await propose.click();
+  await page.getByRole("button", { name: "Confirm change" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await expect(page.getByText("21:30", { exact: true })).toBeVisible();
+});
+
 test("a keyboard user can recover from an offline API without reloading", async ({
   page,
   startApi,

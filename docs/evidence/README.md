@@ -149,6 +149,15 @@ For [#13](https://github.com/achyu-dev/AfterHours/issues/13), Codex added
 three project skills and six contributor roles. The [discovery record](issue-13.md)
 covers direct invocation, Git checkouts without working links and role tools.
 
+### Build and test · 2026-12-26
+
+For [#14](https://github.com/achyu-dev/AfterHours/issues/14),
+[#15](https://github.com/achyu-dev/AfterHours/issues/15) and
+[#16](https://github.com/achyu-dev/AfterHours/issues/16), Codex combined
+versioned SQLite storage, typed fixtures and a reversible local approval.
+The [verification record](issues-14-16.md) covers rollback, concurrency,
+untrusted data and browser behavior.
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

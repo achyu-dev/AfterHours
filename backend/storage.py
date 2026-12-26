@@ -1,0 +1,87 @@
+"""One local SQLite file per mode. Keep external work outside transactions."""
+
+import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+# Append migrations. Execute statements individually to preserve the outer transaction.
+MIGRATIONS = (
+    (
+        """CREATE TABLE sessions (
+            digest TEXT PRIMARY KEY NOT NULL,
+            actor TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        ) STRICT""",
+    ),
+    (
+        """CREATE TABLE grants (
+            actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL,
+            enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+            PRIMARY KEY (actor, action, target)
+        ) STRICT""",
+        """CREATE TABLE clock_settings (
+            target TEXT PRIMARY KEY NOT NULL, owner TEXT NOT NULL,
+            format TEXT NOT NULL CHECK(format IN ('12h','24h')),
+            revision INTEGER NOT NULL CHECK(revision >= 0)
+        ) STRICT""",
+        """CREATE TABLE approvals (
+            idempotency_key TEXT PRIMARY KEY NOT NULL,
+            session_digest TEXT NOT NULL, actor TEXT NOT NULL,
+            action TEXT NOT NULL, target TEXT NOT NULL, revision INTEGER NOT NULL,
+            previous TEXT NOT NULL, proposed TEXT NOT NULL, expires_at INTEGER NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN
+                ('pending','applied','cancelled','revoked','expired','stale'))
+        ) STRICT""",
+        "CREATE INDEX pending_by_target ON approvals(target) WHERE outcome = 'pending'",
+    ),
+)
+
+
+@dataclass(frozen=True)
+class Database:
+    root: Path
+    mode: Literal["live", "demo"]
+    timeout: float = 1.0
+
+    @property
+    def path(self) -> Path:
+        if self.mode not in ("live", "demo"):
+            raise ValueError("Unknown database mode")
+        return self.root / self.mode / "afterhours.sqlite3"
+
+    @contextmanager
+    def transaction(self, *, write: bool = True) -> Generator[sqlite3.Connection]:
+        path = self.path
+        if self.root.is_symlink() or path.parent.is_symlink() or path.is_symlink():
+            raise ValueError("Refusing a linked store")
+        if path.exists() and path.stat().st_nlink != 1:
+            raise ValueError("Refusing a linked store")
+        db = sqlite3.connect(path, timeout=self.timeout, autocommit=True)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute("PRAGMA foreign_keys = ON")
+            if not write:
+                db.execute("PRAGMA query_only = ON")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield db
+            db.execute("COMMIT")
+        finally:
+            if db.in_transaction:
+                db.execute("ROLLBACK")
+            db.close()
+
+    def initialize(self) -> None:
+        if self.root.is_symlink():
+            raise ValueError("Refusing a linked store")
+        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with self.transaction() as db:
+            current = db.execute("PRAGMA user_version").fetchone()[0]
+            if not 0 <= current <= len(MIGRATIONS):
+                raise RuntimeError("Unsupported database version")
+            for version, statements in enumerate(MIGRATIONS[current:], start=current + 1):
+                for statement in statements:
+                    db.execute(statement)
+                db.execute(f"PRAGMA user_version = {version}")

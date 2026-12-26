@@ -1,10 +1,12 @@
 "use client";
 
 import { BookOpen, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useRef } from "react";
 
 export default function SetupGuide() {
   const guide = useRef<HTMLDialogElement>(null);
+  const demo = usePathname() === "/demo";
 
   return (
     <>
@@ -37,20 +39,25 @@ export default function SetupGuide() {
             <code>uv sync --locked</code>
           </li>
           <li>
-            Start the API and keep this terminal running.
+            {demo
+              ? "Stop any other API on port 8000 and start the demo."
+              : "Start the API and keep this terminal running."}
             <code>
-              uv run --frozen uvicorn backend.main:app --host 127.0.0.1 --port
-              8000 --no-server-header
+              uv run --frozen uvicorn backend.{demo ? "demo" : "main"}:app
+              --host 127.0.0.1 --port 8000 --no-server-header
+              {demo && " --no-proxy-headers --no-access-log"}
             </code>
           </li>
           <li>
-            Close this guide and use the refresh button to check the connection
-            again.
+            {demo
+              ? "Reload http://127.0.0.1:3000/demo to open the local session."
+              : "Close this guide and use the refresh button to check the connection again."}
           </li>
         </ol>
         <p className="mt-6 border-t border-white/15 pt-4 text-sm">
-          This check only confirms that the local API is running. No account or
-          AI model is required.
+          {demo
+            ? "Only the demo clock format can change. The screening is fictional."
+            : "This check only confirms that the local API is running. No account or AI model is required."}
         </p>
       </dialog>
     </>
