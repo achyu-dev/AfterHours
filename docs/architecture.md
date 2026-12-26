@@ -19,8 +19,14 @@ It reads no profiles and contacts no database or provider. The optional
 startup mode. The [demo page](../frontend/app/demo/page.tsx) requests a
 session, a preview and a decision directly from that loopback API. Typed
 fixtures, UTC clocks, migrations and approval checks are described in
-[local services](local-services.md). The remaining sections describe the
-planned single-user installation.
+[local services](local-services.md).
+
+The [chat page](../frontend/app/chat/page.tsx) sends text and forms to
+one [assistant](../backend/assistant.py). The limited grammar covers
+fixture choices, dates and session timers. An explicit private startup
+mode enables read-only [profile loading](../backend/profile.py) in place
+of the fictional example. The following design includes future work
+such as voice, model inference, scheduling and provider connections.
 
 ## From a request to a change
 

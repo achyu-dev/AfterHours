@@ -1,6 +1,7 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -117,6 +118,9 @@ export default function Home() {
     <main>
       <Welcome />
       <Connection />
+      <Link className="guide mx-auto mt-5 w-fit" href="/chat">
+        Open assistant <ArrowRight size={16} aria-hidden />
+      </Link>
     </main>
   );
 }
