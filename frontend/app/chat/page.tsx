@@ -12,6 +12,7 @@ import {
   type Reply,
   type Settings,
 } from "./contracts";
+import { Activity } from "./history";
 import { Profile } from "./settings";
 import styles from "./chat.module.css";
 
@@ -36,6 +37,7 @@ type Exchange = { question: string; reply: Reply; id: number };
 export default function Chat() {
   const [session, setSession] = useState<Conversation>();
   const [settings, setSettings] = useState<Settings>();
+  const [model, setModel] = useState(false);
   const [demo, setDemo] = useState(false);
   const [history, setHistory] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
@@ -45,6 +47,7 @@ export default function Chat() {
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const counter = useRef(0);
+  const updates = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,6 +62,7 @@ export default function Chat() {
         setSession(data.conversation);
         setSettings(data.settings);
         setDemo(data.demo);
+        setModel(data.model_enabled);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -72,6 +76,27 @@ export default function Chat() {
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [history]);
+
+  useEffect(() => {
+    const channel = new BroadcastChannel("afterhours-history");
+    updates.current = channel;
+    channel.onmessage = ({ data }) => {
+      if (data === (demo ? "demo" : "live")) location.reload();
+    };
+    return () => channel.close();
+  }, [demo]);
+
+  async function refreshAfterClear() {
+    setHistory([]);
+    updates.current?.postMessage(demo ? "demo" : "live");
+    try {
+      const data = await send("workspace", {});
+      if (!isWorkspace(data)) throw new Error("Invalid workspace");
+      setSession(data.conversation);
+    } catch {
+      setProblem("Reload to check the current session.");
+    }
+  }
 
   async function reload() {
     setBusy(true);
@@ -114,10 +139,12 @@ export default function Chat() {
   return (
     <main className={styles.chat}>
       <section className={styles.panel} aria-label="Offline assistant">
-        <div className={styles.line}>
+        <div className={`${styles.line} ${styles.header}`}>
           <span className={styles.label}>
-            <span className={styles.dot} /> Limited offline parser
+            <span className={styles.dot} />{" "}
+            {model ? "Local model enabled" : "Limited offline parser"}
           </span>
+          {session && <Activity busy={busy} refreshed={refreshAfterClear} />}
           {settings && (
             <Profile
               settings={settings}
@@ -140,7 +167,9 @@ export default function Chat() {
               </h1>
               <p>
                 {session
-                  ? "Explore fictional ideas, pick one and try a different day."
+                  ? model
+                    ? "Try “What could I do this evening?” Unmatched phrases go to your local model. Keep secrets out of chat."
+                    : "Explore fictional ideas, pick one and try a different day."
                   : problem
                     ? "Assistant offline"
                     : "Opening your local session…"}

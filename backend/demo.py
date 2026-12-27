@@ -25,7 +25,10 @@ from backend.approvals import (
 from backend.assistant import Assistant, Conversation, offline_items
 from backend.clock import Clock, SystemClock
 from backend.fixtures import fixtures
+from backend.history import Decision as HistoryDecision
+from backend.history import History, Listing, Outcome, Query
 from backend.intents import Turn
+from backend.llama import LocalModel
 from backend.main import health
 from backend.profile import Profiles, Settings
 from backend.providers import Lookup, Movie, Observation, ProviderFailure
@@ -45,6 +48,7 @@ class Workspace(Message):
     settings: Settings
     conversation: Conversation
     demo: bool
+    model_enabled: bool
 
 
 def error(status: int, detail: str) -> JSONResponse:
@@ -52,15 +56,23 @@ def error(status: int, detail: str) -> JSONResponse:
 
 
 def create_demo(
-    store: Database, clock: Clock, *, origin: str = WEB_ORIGIN, profile_path: Path | None = None
+    store: Database,
+    clock: Clock,
+    *,
+    origin: str = WEB_ORIGIN,
+    profile_path: Path | None = None,
+    model: LocalModel | None = None,
 ) -> FastAPI:
     if store.mode != "demo":
         raise Denied
-    return _create_local(store, clock, origin, profile_path or ROOT / "USER.example.md")
+    return _create_local(store, clock, origin, profile_path or ROOT / "USER.example.md", model)
 
 
-def _create_local(store: Database, clock: Clock, origin: str, profile_path: Path) -> FastAPI:
+def _create_local(
+    store: Database, clock: Clock, origin: str, profile_path: Path, model: LocalModel | None = None
+) -> FastAPI:
     service = Approvals(store, clock)
+    history = History(service)
     providers = fixtures(clock)
     profiles = Profiles(profile_path)
     demo = store.mode == "demo"
@@ -73,7 +85,7 @@ def _create_local(store: Database, clock: Clock, origin: str, profile_path: Path
             service.initialize_demo()
         else:
             store.initialize()
-        assistant = Assistant(service, profiles, await offline_items(providers))
+        assistant = Assistant(service, profiles, await offline_items(providers), model)
         yield
 
     app = FastAPI(openapi_url=None, lifespan=lifespan)
@@ -128,7 +140,12 @@ def _create_local(store: Database, clock: Clock, origin: str, profile_path: Path
     def workspace(request: Request, response: Response) -> Workspace:
         token = service.session_token(request.cookies.get(COOKIE, ""))
         set_session(response, token)
-        return Workspace(settings=profiles.get(), conversation=assistant.run(token), demo=demo)
+        return Workspace(
+            settings=profiles.get(),
+            conversation=assistant.run(token),
+            demo=demo,
+            model_enabled=model is not None,
+        )
 
     @app.post("/local/reload")
     def reload_profile(request: Request) -> Settings:
@@ -138,6 +155,18 @@ def _create_local(store: Database, clock: Clock, origin: str, profile_path: Path
     @app.post("/local/turn")
     def turn(request: Request, turn: Turn) -> Conversation:
         return assistant.run(request.cookies.get(COOKIE, ""), turn)
+
+    @app.post("/local/history")
+    def inspect_history(request: Request, query: Query) -> Listing:
+        return history.inspect(request.cookies.get(COOKIE, ""), query)
+
+    @app.post("/local/history/preview")
+    def preview_clear(request: Request, query: Query) -> Listing:
+        return history.inspect(request.cookies.get(COOKIE, ""), query, preview=True)
+
+    @app.post("/local/history/decision")
+    def clear_history(request: Request, decision: HistoryDecision) -> Outcome:
+        return history.decide(request.cookies.get(COOKIE, ""), decision)
 
     if not demo:
         return app
@@ -165,8 +194,22 @@ def _create_local(store: Database, clock: Clock, origin: str, profile_path: Path
 app = create_demo(Database(ROOT / "runtime", "demo"), SystemClock())
 
 
+def model_demo() -> FastAPI:
+    return create_demo(Database(ROOT / "runtime", "demo"), SystemClock(), model=LocalModel())
+
+
+def model_personal() -> FastAPI:
+    return _create_local(
+        Database(ROOT / "runtime", "live"),
+        SystemClock(),
+        WEB_ORIGIN,
+        ROOT / "USER.md",
+        LocalModel(),
+    )
+
+
 def personal() -> FastAPI:
-    """Explicit opt-in. Only this factory selects the owner's private profile."""
+    """Explicit opt-in to the owner's private profile without inference."""
     return _create_local(
         Database(ROOT / "runtime", "live"), SystemClock(), WEB_ORIGIN, ROOT / "USER.md"
     )

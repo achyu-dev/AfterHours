@@ -248,3 +248,85 @@
     min-height: 4rem;
   }
 }
+.header {
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.header .label {
+  margin-right: auto;
+}
+.activity[open] {
+  gap: 0.6rem;
+  overflow-y: auto;
+}
+.activity label {
+  font-size: 0.84rem;
+  color: #d8d6ec;
+}
+.activity select {
+  display: block;
+  width: 100%;
+  padding: 0.75rem;
+  margin-top: 0.35rem;
+  background: #10112b;
+  border: 1px solid #ffffff44;
+  border-radius: 0.8rem;
+  color: #fff;
+  font-size: 1rem;
+}
+.activity code {
+  margin: 0;
+  font-size: 0.79rem;
+}
+.entries {
+  overflow-y: auto;
+  min-height: 4rem;
+  scrollbar-color: #676486 transparent;
+}
+.entries li {
+  border-top: 1px solid #ffffff22;
+  padding: 0.6rem 0;
+  font-size: 0.94rem;
+}
+.activity .warning p {
+  font-size: 0.87rem;
+}
+.activity .choices {
+  margin-bottom: 0;
+}
+.activity [role="status"]:empty {
+  display: none;
+}
+@media (max-width: 520px) {
+  .header .label {
+    width: 100%;
+  }
+  .header .settingsButton {
+    min-height: 36px;
+  }
+  .activity[open] {
+    padding: 1rem;
+    gap: 0.4rem;
+  }
+}
+@media (max-height: 610px) {
+  .activity h2 {
+    font-size: 1.75rem;
+  }
+  .activity .warning {
+    padding: 0.55rem;
+  }
+  .activity .warning p {
+    margin: 0.3rem 0;
+    font-size: 0.8rem;
+  }
+  .activity select {
+    padding: 0.45rem;
+  }
+}
+@media (max-width: 345px) {
+  .activity code {
+    font-size: 0.72rem;
+    padding: 0.55rem;
+  }
+}

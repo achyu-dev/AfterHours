@@ -43,6 +43,104 @@ fictional and no profile information leaves the device.
    preview supersedes the old one. Cancellation discards the preview or
    clears the current draft. No timer is delivered after closing the page.
 
+## Local model setup
+
+1. Check the [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+   with `llama-server --version` and `llama-server --help`. Use a build
+   that supports schema-constrained chat completions and the flags below.
+   This machine has an Ollama-bundled executable at
+   `/usr/lib/ollama/llama-server`. Use its full path if needed. Other
+   builds can have different flags and defaults.
+
+2. Obtain a trusted instruction-tuned GGUF with a chat template. One
+   optional CPU starting point is
+   [Qwen2.5 0.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+   with [Q4_K_M weights](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main)
+   around 491 MB. Allow additional RAM for the runtime and context.
+   Keep the file outside the checkout or in ignored `weights/`. The
+   upstream [llama.cpp code license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)
+   is MIT. The example model card lists Apache 2.0. Review the exact
+   model's terms and any packaging licenses before use or redistribution.
+   AfterHours ships no weights. A manual download contacts the model host.
+
+3. On a trusted single-user machine, choose the model with `-m` and keep
+   the alias and port fixed. In a separate terminal, replace the example
+   path with your local file. Use a clean server configuration with
+   built-in tools, proxies and tunnels disabled.
+
+   ```sh
+   /usr/lib/ollama/llama-server -m /path/to/model.gguf --alias afterhours \
+     --host 127.0.0.1 --port 8080 --ctx-size 2048 --parallel 1 \
+     --offline --no-webui --no-slots --no-cache-prompt --log-disable \
+     --cors-origins localhost
+   ```
+
+4. Start [the model-enabled demo](../README.md#try-local-paraphrases).
+   To use a [private profile](../README.md#use-a-private-profile) instead,
+   use `backend.demo:model_personal --factory` with the same API flags.
+   No API key, account, OAuth redirect, GPU or paid endpoint is required.
+   Never expose either service on a network. Other local processes can
+   impersonate an unauthenticated loopback service.
+
+5. [The adapter](../backend/llama.py) calls only
+   `http://127.0.0.1:8080/v1/chat/completions`. An unmatched short English
+   phrase and fixed classification instructions go to that local process.
+   The app excludes profile data, history, item names, provider text and
+   credentials from context. It skips structured input, numeric strings
+   and common secret patterns. Never type secrets into chat. No tools,
+   proxy, redirects, retry or automatic cloud fallback are enabled.
+
+6. A [restricted schema](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md)
+   allows a request label and one of three introductions. The app validates
+   both again, resolves IDs and dates, and supplies actual results. The
+   model cannot approve, clear history, set timers or change plans.
+   Inference runs outside SQLite transactions. The app rechecks the
+   session and revision before using a prediction.
+
+7. If unavailable, check that the server loaded the model at the expected
+   port. For a timeout, try a smaller model or free CPU resources. A
+   three-second socket timeout and a 64-token response limit keep requests
+   short. Malformed responses indicate a contract or template mismatch.
+   Incomplete responses can indicate truncation. Try the built-in controls
+   instead. Stop the processes with Ctrl+C. No model is needed for tests.
+
+## History and retention
+
+Use [History in chat](../README.md#inspect-or-clear-history). In both modes
+the database is `runtime/<mode>/afterhours.sqlite3`. Demo and live data are
+separate. Entries show redacted summaries and timestamps in your browser's
+local time. A legacy record without a recorded outcome time shows its
+deadline instead.
+
+| Category | SQLite source | Retention and effect of clearing |
+| -- | -- | -- |
+| Actions | `approvals` | Terminal outcomes remain until cleared. Pending approvals and the current clock or timer stay intact. |
+| Conversation references | `conversations` | One set per session. IDs expire after 30 minutes and are removed on replacement, cancellation, a later successful turn after expiry, session cleanup or explicit clear. Clearing invalidates old revisions and drops selections and draft dates. |
+| Dismissals | `event_history` | Redacted dismissal outcomes remain until cleared. This history is independent of active suppression rules. |
+| Notifications | `event_history` | Redacted delivery outcomes remain until cleared. Delivery receipts and deduplication must live separately. |
+
+1. The [history service](../backend/history.py) accepts only the four
+   named scopes. The current actor can inspect all sessions in this mode.
+   It never reads profile files, message bodies or private titles into the
+   list. Dismissal and notification producers are future work. They can
+   call `record_event` in their own transactions. Never rebuild removed
+   rows from caches, active work or delivery receipts.
+2. Preview covers every page of one scope. `history_previews` stores
+   one opaque key per session and scope, a count, fingerprint and deadline.
+   It expires within five minutes. Replacement, cancellation, confirmation
+   or session cleanup removes the old key. A changed snapshot requires
+   a fresh review. Confirmation checks the session, scope, key and current
+   rows in one [write transaction](https://www.sqlite.org/lang_transaction.html).
+   No plan, subscription, permission or pending job is part of the clear.
+3. Clearing actions or references drops the visible chat log and refreshes
+   other open chat tabs in the same mode. It does not remove other categories
+   from SQLite. Clearing is logical deletion. Private backups and filesystem
+   remnants are outside its scope.
+4. A failed transaction rolls back. If the response is lost, choose
+   **Refresh history** or reload the page to inspect the actual result.
+   Avoid repeating the operation until you have verified the list. See
+   [storage recovery](#storage-and-recovery) for persistent database errors.
+
 ## Storage and recovery
 
 1. [Database](../backend/storage.py) takes a root directory and a mode.

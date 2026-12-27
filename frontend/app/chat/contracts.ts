@@ -48,7 +48,7 @@ export type Settings = {
   };
 };
 
-function record(v: unknown): v is Record<string, unknown> {
+export function record(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 function strings(v: unknown): v is string[] {
@@ -102,13 +102,17 @@ export function isConversation(v: unknown): v is Conversation {
         reply.items.every(item)))
   );
 }
-export function isWorkspace(
-  v: unknown,
-): v is { conversation: Conversation; settings: Settings; demo: boolean } {
+export function isWorkspace(v: unknown): v is {
+  conversation: Conversation;
+  settings: Settings;
+  demo: boolean;
+  model_enabled: boolean;
+} {
   return (
     record(v) &&
     isConversation(v.conversation) &&
     isSettings(v.settings) &&
-    typeof v.demo === "boolean"
+    typeof v.demo === "boolean" &&
+    typeof v.model_enabled === "boolean"
   );
 }
