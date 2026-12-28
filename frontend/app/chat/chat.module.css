@@ -330,3 +330,136 @@
     padding: 0.55rem;
   }
 }
+.log {
+  position: relative;
+}
+.panel .example {
+  font-size: 0.9rem;
+  text-align: left;
+  margin: 1.3rem auto 0;
+  max-width: 24rem;
+  padding: 0.9rem 1.1rem;
+  color: #ffdac7;
+  line-height: 1.45;
+  background: #302b4b;
+  border-radius: 1rem;
+}
+.film {
+  border: 1px solid #e0d8ff38;
+  border-radius: 1rem;
+  padding: 0.9rem;
+  background: linear-gradient(130deg, #282847, #1a1c38);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.film + .film {
+  margin-top: 0.25rem;
+}
+.film strong,
+.selection strong {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.film .line span {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: #cbc7ea;
+}
+.facts {
+  font-size: 0.88rem;
+  color: #94e5ca;
+  margin: 0.32rem 0;
+  line-height: 1.45;
+}
+.links {
+  display: flex;
+  gap: 0.45rem 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: #ffd3bd;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.film summary {
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: #d2cdeb;
+}
+.film details p {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+.agenda[open] {
+  overflow: auto;
+}
+.agenda h3 {
+  font-size: 1.1rem;
+  margin-top: 1.25rem;
+}
+.agenda .saved {
+  margin-top: 0.5rem;
+}
+.selection {
+  padding: 0.6rem 0 0;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .panel .header button {
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+    gap: 0.25rem;
+  }
+  .film {
+    padding: 0.7rem;
+  }
+  .film .links {
+    gap: 0.5rem;
+  }
+  .film .line {
+    align-items: baseline;
+  }
+  .panel .example {
+    margin-top: 0.8rem;
+    padding: 0.7rem;
+  }
+  .approval .choices {
+    margin: 0.5rem 0 0;
+  }
+  .approval {
+    padding: 0.6rem;
+  }
+}
+@media (min-width: 700px) {
+  .cards:has(.film + .film) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .cards .film + .film {
+    margin-top: 0;
+  }
+  .cards .film .line:first-child {
+    min-height: 2.7rem;
+    align-items: baseline;
+  }
+  .cards .film .line {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .cards .film .line strong {
+    flex: 1;
+  }
+  .cards .film .links {
+    font-size: 0.77rem;
+    gap: 0.5rem;
+  }
+  .cards .film button {
+    min-height: 36px;
+    padding: 0.35rem 0.65rem;
+  }
+}

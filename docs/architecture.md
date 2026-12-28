@@ -28,8 +28,11 @@ mode enables read-only [profile loading](../backend/profile.py) in place
 of the fictional example. Optional [local inference](local-services.md#local-model-setup)
 classifies unmatched phrases with a small allowlist of outputs. A separate
 [history service](local-services.md#history-and-retention) verifies an
-explicit preview and confirmation before deleting activity. The following
-design includes future work such as voice, scheduling and provider connections.
+explicit preview and confirmation before deleting activity. The
+[catalog](../backend/cinema.py), [availability engine](../backend/planner.py)
+and [local agenda](../backend/agenda.py) run the
+[movie journey](../README.md#replay-movie-night) with fixture inputs.
+Voice, live providers and conflict monitoring are future work.
 
 ## From a request to a change
 
@@ -130,6 +133,6 @@ and avoid sharing a job store across scheduler processes. Exact overdue
 handling is still open in [#30](https://github.com/achyu-dev/AfterHours/issues/30).
 
 The [first end-to-end check](https://github.com/achyu-dev/AfterHours/issues/24)
-will use a controlled clock to verify the movie suggestion, approval and
+uses a controlled clock to verify the movie suggestion, approval and
 agenda after restart. [Conflict handling](https://github.com/achyu-dev/AfterHours/issues/35)
 will extend that journey to the 10 PM interruption.

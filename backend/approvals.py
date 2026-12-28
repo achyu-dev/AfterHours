@@ -14,6 +14,8 @@ from backend.storage import Database
 ACTOR = "local"
 ACTION = "set_clock_format"
 TARGET = "demo.clock"
+AGENDA_ACTION = "edit_local_agenda"
+AGENDA_TARGET = "demo.agenda"
 TIMER_ACTION = "session_timer"
 TIMER_TARGET = "demo.countdown"
 SESSION_SECONDS = 3600
@@ -61,7 +63,8 @@ def permitted(actor: str, action: str, target: str, *, granted: bool = False) ->
     return (
         granted
         and actor == ACTOR
-        and (action, target) in {(ACTION, TARGET), (TIMER_ACTION, TIMER_TARGET)}
+        and (action, target)
+        in {(ACTION, TARGET), (TIMER_ACTION, TIMER_TARGET), (AGENDA_ACTION, AGENDA_TARGET)}
     )
 
 
@@ -112,6 +115,11 @@ class Approvals:
             db.execute(
                 "INSERT OR IGNORE INTO grants VALUES (?, ?, ?, 1)",
                 (ACTOR, TIMER_ACTION, TIMER_TARGET),
+            )
+
+            db.execute(
+                "INSERT OR IGNORE INTO grants VALUES (?, ?, ?, 1)",
+                (ACTOR, AGENDA_ACTION, AGENDA_TARGET),
             )
 
     def set_clock_grant(self, *, enabled: bool) -> None:

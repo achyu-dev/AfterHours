@@ -170,6 +170,12 @@ optional local paraphrases and scoped history controls. The
 [verification record](issues-19-20.md) covers inference failures, privacy,
 concurrent updates, transactional clearing and browser recovery.
 
+### Movie journey · 2026-12-27
+
+The [combined verification record](issues-20-24.md) covers #20 through
+#24. Codex connected history to real local decisions, resolved cast clues
+and tested calendar boundaries, approval races and a browser restart.
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

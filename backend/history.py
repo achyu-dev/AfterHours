@@ -10,6 +10,7 @@ from pydantic import Field
 
 from backend.approvals import (
     ACTOR,
+    AGENDA_ACTION,
     APPROVAL_SECONDS,
     TIMER_ACTION,
     Approvals,
@@ -48,6 +49,7 @@ class Entry(Message):
 
 
 class Listing(Message):
+    temporary: bool
     mode: Literal["demo", "live"]
     scope: Scope
     page: int
@@ -61,15 +63,6 @@ class Outcome(Message):
     scope: Scope
 
 
-def record_event(
-    db: sqlite3.Connection, scope: Literal["dismissals", "notifications"], outcome: str, now: int
-) -> None:
-    """Called by trusted producers inside their own transaction. No message or target."""
-    db.execute(
-        "INSERT INTO event_history(scope,outcome,occurred_at) VALUES(?,?,?)", (scope, outcome, now)
-    )
-
-
 # Keep pending approvals and delivery/dismissal deduplication outside all three queries.
 ACTIONS = "actor=? AND outcome!='pending'"
 REFERENCES = """session_digest IN (SELECT digest FROM sessions WHERE actor=?)
@@ -79,7 +72,8 @@ REFERENCES = """session_digest IN (SELECT digest FROM sessions WHERE actor=?)
 def rows(db: sqlite3.Connection, scope: Scope) -> sqlite3.Cursor:
     if scope == "actions":
         return db.execute(
-            f"""SELECT idempotency_key, action, outcome, finished_at, expires_at
+            f"""SELECT idempotency_key, action, outcome, finished_at, expires_at,
+                       CASE WHEN action='edit_local_agenda' THEN proposed END AS operation
                 FROM approvals WHERE {ACTIONS}
                 ORDER BY coalesce(finished_at, expires_at) DESC, rowid DESC""",
             (ACTOR,),
@@ -110,9 +104,19 @@ def entry(scope: Scope, row: sqlite3.Row) -> Entry:
             deadline=at is None,
         )
     if scope == "actions":
-        action = {TIMER_ACTION: "Session timer", "set_clock_format": "Clock format"}.get(
-            row["action"], "Local action"
-        )
+        action = {
+            AGENDA_ACTION: "Local agenda",
+            TIMER_ACTION: "Session timer",
+            "set_clock_format": "Clock format",
+        }.get(row["action"], "Local action")
+        if row["action"] == AGENDA_ACTION:
+            action = {
+                "schedule": "Schedule film",
+                "move": "Move plan",
+                "cancel_plan": "Cancel plan",
+                "save": "Save film",
+                "dismiss": "Dismiss film",
+            }.get(row["operation"], action)
         at = row["finished_at"]
         return Entry(
             summary=f"{action} · {row['outcome']}",
@@ -137,6 +141,13 @@ def snapshot(db: sqlite3.Connection, query: Query) -> tuple[list[Entry], int, st
 
 def remove(db: sqlite3.Connection, scope: Scope) -> int:
     if scope == "actions":
+        # A cancelled plan is retained only with its terminal cancellation record.
+        db.execute(
+            """DELETE FROM plans WHERE owner=? AND status='cancelled'
+            AND id IN (SELECT previous FROM approvals WHERE actor=? AND action=?
+                         AND proposed='cancel_plan' AND outcome='applied')""",
+            (ACTOR, ACTOR, AGENDA_ACTION),
+        )
         return db.execute(f"DELETE FROM approvals WHERE {ACTIONS}", (ACTOR,)).rowcount
     if scope == "references":
         targets = db.execute(
@@ -160,6 +171,7 @@ def remove(db: sqlite3.Connection, scope: Scope) -> int:
 @dataclass(frozen=True)
 class History:
     policy: Approvals
+    temporary: bool = False
 
     def inspect(self, token: str, query: Query, *, preview: bool = False) -> Listing:
         session = digest(token)
@@ -186,6 +198,7 @@ class History:
                 )
             return Listing(
                 mode=self.policy.store.mode,
+                temporary=self.temporary,
                 scope=query.scope,
                 page=query.page,
                 total=total,

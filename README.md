@@ -10,8 +10,9 @@ connection to the API. The [offline assistant](#try-the-offline-assistant)
 supports fictional suggestions, draft dates and session timers. You can
 [review local history](#inspect-or-clear-history) and optionally
 [use a local model](#try-local-paraphrases) for paraphrases. The
-[approval demo](#try-a-local-approval) saves a clock preference. Movie
-clue resolution and calendar scheduling are still planned.
+[approval demo](#try-a-local-approval) saves a clock preference. A
+[movie walkthrough](#replay-movie-night) takes a cast clue through
+confirmation to the local agenda using demo data.
 
 See the [contribution guide](.github/CONTRIBUTING.md) for issues and pull
 requests. Report vulnerabilities using the [security policy](.github/SECURITY.md).
@@ -124,8 +125,8 @@ profile or AI model.
 3. Preview again and choose **Confirm clear**. This removes the selected
    history permanently. Close the dialog and type `move that to Friday`.
    Expect a clarification. A running or pending timer stays available.
-4. Try **Actions** after confirming a demo timer. Dismissal and
-   notification lists stay empty until a producer records an outcome.
+4. Try **Actions** after confirming a plan or demo timer. **Dismissals**
+   lists confirmed movie dismissals. Notifications have no producer yet.
    See [retention and recovery](docs/local-services.md#history-and-retention)
    before clearing real data.
 
@@ -221,7 +222,8 @@ servers with Ctrl+C before running tests.
    ```
 
 2. Stop the development server and local API before a functional or full
-   run. Playwright starts Next.js on port 3105. The demo test uses a
+   run. Playwright starts Next.js on port 3105. One worker runs the browser
+   files in sequence because each uses the same API port. The demo uses a
    temporary SQLite store. The keyboard test needs
    port 8000 free so it can observe a failed connection, start FastAPI,
    retry from the browser and shut down its own server.
@@ -404,25 +406,56 @@ If `npm ci` reports inconsistent dependencies, check that `package.json`
 and `package-lock.json` came from the same revision. Change `productName` in
 [the layout](frontend/app/layout.tsx) to update the header and browser title.
 
-## The first planned experience
+## Replay movie night
 
-> What's a detective movie starring the guy who plays Iron Man?
+Use the [quick start](#quick-start) dependencies. Stop any existing API
+on port 8000. For a repeatable example, start a fresh temporary demo
+on Monday, 28 December 2026 at 18:30 in Asia/Kolkata.
 
-1. **Find the film.** AfterHours follows the cast credits to Robert Downey Jr.
-   and suggests *Sherlock Holmes* (2009). It shows the source and runtime.
-   If you connect Jellyfin, it can also check whether the film is available
-   and whether you've watched it. Otherwise those details stay unknown.
-2. **Ask if it fits tonight.** Suppose you're free from 9:30 PM to midnight.
-   Starting at 9:30 PM, the 128-minute film ends at 11:38 PM. That leaves
-   22 minutes before midnight. Asking the question leaves your agenda alone.
-3. **Choose what happens.** Confirm the slot to see it in your agenda, pick
-   another time, save the film for later or dismiss it.
-4. **Handle a change.** If a 10 PM commitment comes up, AfterHours suggests
-   a replacement and asks before moving movie night by default. The other
-   commitment stays where it is.
+```sh
+uv run --frozen python -m tests.support.demo_server --scenario movie
+```
 
-The planned offline demo will use a fictional profile, library and calendar.
-You'll be able to try the same decisions without a paid model or live accounts.
+In another terminal run `npm run dev` from the repository root and open
+[chat](http://127.0.0.1:3000/chat). The fixed clock is for planning tests.
+Use the [regular demo](#try-the-offline-assistant) for ticking timers,
+real dates and a persistent local agenda.
+
+1. Choose the example question or type `Can you tell me a detective movie starring the guy who plays Iron Man?`. Check the actor, public sources
+   and runtime. Library availability and viewing status are synthetic.
+   **Library item** opens the matching demo record. External credit links
+   contact the named public sites only when opened.
+
+2. Type `the first one`, then `Why did you choose this?`. The first
+   recommendation is *Sherlock Holmes* (2009).
+
+3. Ask `Can I watch it tonight?`. The preview runs 21:30 to 23:38.
+   The 128 minutes are the full runtime. The 15-minute gap separates
+   activities. No gap is needed at the edge of an empty evening.
+   Open **Agenda** to verify there is no hold before confirmation.
+
+4. Choose **Confirm plan**, open **Agenda** and select **Why this plan?**.
+   Try **Move to tomorrow** or **Cancel plan**. Both need another
+   confirmation. Changes stay in local SQLite.
+
+5. Stop the temporary server with Ctrl+C. Restart with `--scenario booked`
+   and reload chat. Try `A mystery starring the masked pilot` for an
+   ambiguous cast, then `Una película de misterio con Capitana Lumen`.
+   Choose the 83-minute film. With tonight booked, the next option is
+   Tuesday 21:30 to 22:53. Try **Another time**, **Save for later** or
+   **Dismiss**. Confirming a save or dismissal creates no hold.
+
+6. Stop both servers. Run the [browser replay](tests/functional/movie.spec.ts)
+   with the test dependencies from [Run the tests](#run-the-tests).
+   It preserves a temporary store for an API restart, verifies one confirmed
+   plan and its explanation, then cleans up. Each test starts fresh.
+
+   ```sh
+   npm exec -- playwright test tests/functional/movie.spec.ts
+   ```
+
+See [film sources, scheduling and retention](docs/local-services.md#movie-planning).
+Live TMDb, Jellyfin and Google Calendar connections remain future work.
 
 ## How the project fits together
 

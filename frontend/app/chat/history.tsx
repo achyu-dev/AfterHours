@@ -14,6 +14,7 @@ type Scope = keyof typeof labels;
 type Listing = {
   scope: Scope;
   mode: "demo" | "live";
+  temporary: boolean;
   entries: { summary: string; timestamp: number; deadline: boolean }[];
   page: number;
   total: number;
@@ -29,6 +30,7 @@ function valid(data: unknown, scope: Scope, page: number): data is Listing {
   const preview = data.preview;
   return (
     (data.mode === "demo" || data.mode === "live") &&
+    typeof data.temporary === "boolean" &&
     Number.isSafeInteger(data.total) &&
     Array.isArray(data.entries) &&
     data.entries.every(
@@ -195,7 +197,12 @@ export function Activity({
               All {list.mode === "demo" ? "demo" : "private"} sessions ·{" "}
               {list.total} {list.total === 1 ? "record" : "records"}
             </small>
-            {!preview && <code>runtime/{list.mode}/afterhours.sqlite3</code>}
+            {!preview && (
+              <code>
+                {list.temporary ? "Temporary folder · " : "runtime/"}
+                {list.mode}/afterhours.sqlite3
+              </code>
+            )}
             {!list.total ? (
               <p>No records in this category.</p>
             ) : (
