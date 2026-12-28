@@ -12,6 +12,7 @@ import {
   type Reply,
   type Settings,
 } from "./contracts";
+import { Agenda, FilmCard, MovieTools, example } from "./movies";
 import { Activity } from "./history";
 import { Profile } from "./settings";
 import styles from "./chat.module.css";
@@ -37,6 +38,7 @@ type Exchange = { question: string; reply: Reply; id: number };
 export default function Chat() {
   const [session, setSession] = useState<Conversation>();
   const [settings, setSettings] = useState<Settings>();
+  const [replay, setReplay] = useState(false);
   const [model, setModel] = useState(false);
   const [demo, setDemo] = useState(false);
   const [history, setHistory] = useState<Exchange[]>([]);
@@ -63,6 +65,7 @@ export default function Chat() {
         setSettings(data.settings);
         setDemo(data.demo);
         setModel(data.model_enabled);
+        setReplay(data.replay);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -74,7 +77,13 @@ export default function Chat() {
   }, []);
 
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (!log.current) return;
+    if (history.at(-1)?.reply.items.some((item) => item.movie)) {
+      const last = log.current.lastElementChild?.querySelector(
+        "." + styles.answer,
+      );
+      if (last instanceof HTMLElement) log.current.scrollTop = last.offsetTop;
+    } else log.current.scrollTop = log.current.scrollHeight;
   }, [history]);
 
   useEffect(() => {
@@ -125,7 +134,7 @@ export default function Chat() {
     } catch (error) {
       const reason =
         error instanceof LocalError && error.status === 409
-          ? "The preview or session changed. Reload to review the latest state."
+          ? "Availability, preview or session changed. Reload before choosing a new time."
           : "I couldn’t verify that request. Reload to check the saved state.";
       setProblem(reason);
     } finally {
@@ -134,6 +143,7 @@ export default function Chat() {
     }
   }
 
+  const control = (intent: Intent, label: string) => void submit(intent, label);
   const pending = session?.pending;
   const selected = session?.selected;
   return (
@@ -142,8 +152,15 @@ export default function Chat() {
         <div className={`${styles.line} ${styles.header}`}>
           <span className={styles.label}>
             <span className={styles.dot} />{" "}
-            {model ? "Local model enabled" : "Limited offline parser"}
+            {model
+              ? "Local model enabled"
+              : replay
+                ? "Offline parser · Fixed clock"
+                : "Limited offline parser"}
           </span>
+          {session && demo && (
+            <Agenda session={session} busy={busy} submit={control} />
+          )}
           {session && <Activity busy={busy} refreshed={refreshAfterClear} />}
           {settings && (
             <Profile
@@ -174,6 +191,21 @@ export default function Chat() {
                     ? "Assistant offline"
                     : "Opening your local session…"}
               </p>
+              {session &&
+                demo &&
+                !session.selected &&
+                !session.proposal &&
+                !session.pending && (
+                  <button
+                    className={styles.example}
+                    disabled={busy}
+                    onClick={() =>
+                      void submit({ kind: "text", text: example }, example)
+                    }
+                  >
+                    {example}
+                  </button>
+                )}
             </div>
           )}
           {history.map(({ question, reply, id }, index) => (
@@ -186,27 +218,52 @@ export default function Chat() {
                     : reply.status}{" "}
                   · {reply.intent}
                 </div>
-                <p>{reply.message}</p>
+                <p>
+                  {reply.status === "pending" &&
+                  session?.proposal &&
+                  index === history.length - 1
+                    ? "Review the local change below."
+                    : reply.message}
+                </p>
                 {reply.items.length > 0 && (
-                  <div className={styles.results}>
-                    {reply.items.map((item, i) => (
-                      <button
-                        key={item.item_id}
-                        disabled={
-                          busy || index !== history.length - 1 || !!problem
-                        }
-                        onClick={() =>
-                          void submit(
-                            { kind: "select", item_id: item.item_id },
-                            item.label,
-                          )
-                        }
-                      >
-                        <span>{i + 1}</span>
-                        {item.label}
-                        <small>{item.category}</small>
-                      </button>
-                    ))}
+                  <div
+                    className={
+                      reply.items[0]?.movie
+                        ? `${styles.results} ${styles.cards}`
+                        : styles.results
+                    }
+                  >
+                    {reply.items.map((item, i) =>
+                      item.movie ? (
+                        <FilmCard
+                          key={item.item_id}
+                          movie={item.movie}
+                          number={i + 1}
+                          exchange={id}
+                          busy={
+                            busy || index !== history.length - 1 || !!problem
+                          }
+                          submit={control}
+                        />
+                      ) : (
+                        <button
+                          key={item.item_id}
+                          disabled={
+                            busy || index !== history.length - 1 || !!problem
+                          }
+                          onClick={() =>
+                            void submit(
+                              { kind: "select", item_id: item.item_id },
+                              item.label,
+                            )
+                          }
+                        >
+                          <span>{i + 1}</span>
+                          {item.label}
+                          <small>{item.category}</small>
+                        </button>
+                      ),
+                    )}
                   </div>
                 )}
                 <small>
@@ -225,7 +282,7 @@ export default function Chat() {
         ) : (
           session && (
             <div className={styles.tools}>
-              {session.timer_until && (
+              {session.timer_until && !session.proposal && (
                 <div className={styles.line}>
                   <Countdown until={session.timer_until} />
                   <button
@@ -238,7 +295,9 @@ export default function Chat() {
                   </button>
                 </div>
               )}
-              {pending ? (
+              {session.proposal || (!pending && selected?.movie) ? (
+                <MovieTools session={session} busy={busy} submit={control} />
+              ) : pending ? (
                 <div className={styles.approval}>
                   <p>
                     {pending.minutes
@@ -338,7 +397,9 @@ export default function Chat() {
                     </button>
                   </div>
                 </>
-              ) : (
+              ) : history
+                  .at(-1)
+                  ?.reply.items.some((item) => item.movie) ? null : (
                 <div className={styles.choices}>
                   <button
                     disabled={busy}

@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from backend.agenda import LocalCalendar
 from backend.approvals import (
     SESSION_SECONDS,
     Approvals,
@@ -23,7 +24,8 @@ from backend.approvals import (
     Setting,
 )
 from backend.assistant import Assistant, Conversation, offline_items
-from backend.clock import Clock, SystemClock
+from backend.cinema import fixture_catalog
+from backend.clock import Clock, ManualClock, SystemClock
 from backend.fixtures import fixtures
 from backend.history import Decision as HistoryDecision
 from backend.history import History, Listing, Outcome, Query
@@ -49,6 +51,7 @@ class Workspace(Message):
     conversation: Conversation
     demo: bool
     model_enabled: bool
+    replay: bool
 
 
 def error(status: int, detail: str) -> JSONResponse:
@@ -62,17 +65,25 @@ def create_demo(
     origin: str = WEB_ORIGIN,
     profile_path: Path | None = None,
     model: LocalModel | None = None,
+    calendar: LocalCalendar | None = None,
 ) -> FastAPI:
     if store.mode != "demo":
         raise Denied
-    return _create_local(store, clock, origin, profile_path or ROOT / "USER.example.md", model)
+    return _create_local(
+        store, clock, origin, profile_path or ROOT / "USER.example.md", model, calendar
+    )
 
 
 def _create_local(
-    store: Database, clock: Clock, origin: str, profile_path: Path, model: LocalModel | None = None
+    store: Database,
+    clock: Clock,
+    origin: str,
+    profile_path: Path,
+    model: LocalModel | None = None,
+    calendar: LocalCalendar | None = None,
 ) -> FastAPI:
     service = Approvals(store, clock)
-    history = History(service)
+    history = History(service, temporary=store.root != ROOT / "runtime")
     providers = fixtures(clock)
     profiles = Profiles(profile_path)
     demo = store.mode == "demo"
@@ -85,7 +96,14 @@ def _create_local(
             service.initialize_demo()
         else:
             store.initialize()
-        assistant = Assistant(service, profiles, await offline_items(providers), model)
+        assistant = Assistant(
+            service,
+            profiles,
+            await offline_items(providers),
+            model,
+            fixture_catalog(clock),
+            calendar or LocalCalendar(),
+        )
         yield
 
     app = FastAPI(openapi_url=None, lifespan=lifespan)
@@ -145,6 +163,7 @@ def _create_local(
             conversation=assistant.run(token),
             demo=demo,
             model_enabled=model is not None,
+            replay=isinstance(clock, ManualClock),
         )
 
     @app.post("/local/reload")

@@ -3,7 +3,8 @@
 [Try the approval demo](../README.md#try-a-local-approval) with fictional
 data. Only the explicit demo startup enables clock changes. The default
 health service never initializes a database. All catalog results are
-fictional and no profile information leaves the device.
+served locally. Public film facts accompany simulated viewing state.
+No profile information leaves the device.
 
 ## Profiles and conversation
 
@@ -29,7 +30,7 @@ fictional and no profile information leaves the device.
    a [typed intent](../backend/intents.py). Text and button requests share
    one handler. Entertainment mode order ranks fixture choices. Relative
    dates use the selected timezone. A named weekday means the next occurrence
-   after today. Scheduling preferences are visible for future planning.
+   after today. Movie proposals use the profile’s scheduling preferences.
 5. The browser holds the last 12 exchanges in memory. SQLite keeps one
    conversation per session with up to three reference IDs, selection,
    draft date and timer state. Selections expire 30 minutes after listing.
@@ -42,6 +43,50 @@ fictional and no profile information leaves the device.
    previous timer and revision before consuming the one-use key. A corrected
    preview supersedes the old one. Cancellation discards the preview or
    clears the current draft. No timer is delivered after closing the page.
+
+## Movie planning
+
+1. [Replay the journey](../README.md#replay-movie-night) in the fictional
+   demo. The [catalog](../backend/cinema.py) joins role aliases to actors
+   and cast lists. It checks story keywords, recognized language hints
+   and sequel requests, then ranks by enabled preferences and viewing
+   order. It recognizes a small vocabulary, with English, Spanish and
+   French examples. This fixture cannot answer arbitrary movie queries.
+   Multiple candidate actors require clarification. A new clue replaces
+   old results, including when no actor can be verified.
+2. Movie details carry a public source. Separate `LibraryState` records
+   supply demo availability and watched status by item ID. Missing values
+   remain unknown. The item link opens the in-page demo details. Cast
+   and film links are optional browser visits to external sources. No
+   API keys, provider accounts, web search or outbound requests are
+   required for the demo. Private profile mode keeps agenda writes off.
+3. The [planner](../backend/planner.py) searches the requested evening and
+   up to 14 later days. It includes the active part of an overnight window.
+   Boundaries use the profile’s IANA zone. Missing local times advance to
+   the first valid minute. An ambiguous opening uses the earlier instant
+   and an ambiguous closing uses the later instant. All-day end dates
+   are exclusive. Subtract confirmed plans and padded busy intervals,
+   ignoring exact mirrors of an owned plan by ID and time. Check full
+   elapsed runtime in UTC. The first feasible start rounds up to a minute.
+4. The [agenda](../backend/agenda.py) uses synthetic local calendar reads.
+   The standard demo begins without external conflicts. Unreadable busy
+   data blocks scheduling. No network operation runs in the transaction.
+   A five-minute preview is bound to one session, operation and film,
+   with a revision for edits. Confirmation checks the local grant,
+   ownership, current preferences, calendar and other plans again.
+   Changed availability or a stale revision requires a new proposal.
+   A confirmed local change and its approval commit together.
+5. `plans` stores UTC seconds, display zone, gap, film and reason, local
+   ownership, revision, confirmation and local-only sync status. Saved
+   matches and active dismissal IDs live separately in `movie_choices`.
+   A dismissed ID stays suppressed after clearing the history log. **Agenda**
+   shows confirmed plans and saved films. Type `show my agenda` to see
+   confirmed plans. **Sample plan** remains a fictional date exercise.
+6. The regular demo persists under `runtime/demo/`. The optional replay
+   uses an isolated temporary folder, a fixed clock and the public
+   example. Stop the replay to discard that store. Replay deadlines do
+   not advance. Playwright uses a fresh temporary folder for each test
+   and reuses it only for the restart inside that test.
 
 ## Local model setup
 
@@ -114,7 +159,7 @@ deadline instead.
 
 | Category | SQLite source | Retention and effect of clearing |
 | -- | -- | -- |
-| Actions | `approvals` | Terminal outcomes remain until cleared. Pending approvals and the current clock or timer stay intact. |
+| Actions | `approvals` | Terminal outcomes and their cancelled plan records remain until cleared. Active plans, pending approvals and the current clock or timer stay intact. |
 | Conversation references | `conversations` | One set per session. IDs expire after 30 minutes and are removed on replacement, cancellation, a later successful turn after expiry, session cleanup or explicit clear. Clearing invalidates old revisions and drops selections and draft dates. |
 | Dismissals | `event_history` | Redacted dismissal outcomes remain until cleared. This history is independent of active suppression rules. |
 | Notifications | `event_history` | Redacted delivery outcomes remain until cleared. Delivery receipts and deduplication must live separately. |
@@ -122,8 +167,8 @@ deadline instead.
 1. The [history service](../backend/history.py) accepts only the four
    named scopes. The current actor can inspect all sessions in this mode.
    It never reads profile files, message bodies or private titles into the
-   list. Dismissal and notification producers are future work. They can
-   call `record_event` in their own transactions. Never rebuild removed
+   list. A confirmed dismissal calls `record_event` in its transaction.
+   Notification producers are future work. Never rebuild removed
    rows from caches, active work or delivery receipts.
 2. Preview covers every page of one scope. `history_previews` stores
    one opaque key per session and scope, a count, fingerprint and deadline.
@@ -131,7 +176,9 @@ deadline instead.
    or session cleanup removes the old key. A changed snapshot requires
    a fresh review. Confirmation checks the session, scope, key and current
    rows in one [write transaction](https://www.sqlite.org/lang_transaction.html).
-   No plan, subscription, permission or pending job is part of the clear.
+   Confirmed plans, saved films, subscriptions, permissions and pending
+   work are preserved. A pending movie preview keeps the details needed
+   for its own decision even when conversation references are cleared.
 3. Clearing actions or references drops the visible chat log and refreshes
    other open chat tabs in the same mode. It does not remove other categories
    from SQLite. Clearing is logical deletion. Private backups and filesystem

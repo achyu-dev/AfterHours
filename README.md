@@ -10,8 +10,9 @@ connection to the API. The [offline assistant](#try-the-offline-assistant)
 supports fictional suggestions, draft dates and session timers. You can
 [review local history](#inspect-or-clear-history) and optionally
 [use a local model](#try-local-paraphrases) for paraphrases. The
-[approval demo](#try-a-local-approval) saves a clock preference. Movie
-clue resolution and calendar scheduling are still planned.
+[approval demo](#try-a-local-approval) saves a clock preference. A
+[movie walkthrough](#replay-movie-night) takes a cast clue through
+confirmation to the local agenda using demo data.
 
 See the [contribution guide](.github/CONTRIBUTING.md) for issues and pull
 requests. Report vulnerabilities using the [security policy](.github/SECURITY.md).
@@ -57,7 +58,9 @@ profile or AI model.
    services. Only `GET /health` is available, so visiting `/` returns 404.
    Keep port 8000 available for this API so the web app can reach it.
 
-5. Open a second terminal in the same project directory. If you use nvm, run
+5. Open a second terminal in the same project directory. On Linux x64,
+   you can [use the project's virtual environment](#use-node-through-venv-on-linux-x64)
+   to keep your system Node version. If you use nvm, run
    `nvm install` and `nvm use` to select the version in `.nvmrc`. Check for
    Node.js `v24.24.0` and npm `12.2.3`. If npm differs under nvm, run
    `npm install --global npm@12.2.3` for the selected Node version before
@@ -79,6 +82,43 @@ profile or AI model.
 7. Press Ctrl+C in each terminal to stop the servers. To restart, repeat
    step 3 and run `npm run dev` in the second terminal. To try the production
    version, run `npm run build` followed by `npm start` in that terminal.
+
+### Use Node through `.venv` on Linux x64
+
+If the `npm-lock` hook reports `EBADENGINE` because your system uses
+Node 22, you can keep the pinned tools in this checkout. Once linked,
+`uv run` selects them automatically. No manual `PATH` export is needed.
+
+**One-time setup.** From the repository root after `uv sync --locked`,
+use an existing npm installation to populate the ignored tool cache.
+Skip the install if the pinned tools are already cached.
+
+```sh
+mkdir -p .cache/afterhours-tools
+npm install --prefix .cache/afterhours-tools --save-exact --ignore-scripts \
+  --no-audit --no-fund node-linux-x64@24.24.0 npm@12.2.3
+for tool in node npm npx; do
+  if [ ! -e ".venv/bin/$tool" ] && [ ! -L ".venv/bin/$tool" ]; then
+    ln -s "../../.cache/afterhours-tools/node_modules/.bin/$tool" ".venv/bin/$tool"
+  fi
+done
+```
+
+**Daily use.** With `(afterhours)` active, run `npm` and Git as usual.
+In a fresh Bash or Zsh terminal, run `source .venv/bin/activate` first
+if you want to use those commands directly. Without activation, use
+`uv run` from the repository root.
+
+```sh
+uv run --frozen node --version  # v24.24.0
+uv run --frozen npm --version   # 12.2.3
+uv run --frozen pre-commit run npm-lock --all-files
+uv run --frozen npm run dev
+```
+
+**Recovery.** If you recreate `.venv`, repeat the link loop. If you
+delete `.cache/afterhours-tools`, repeat the install. Both directories
+are ignored by Git, so a fresh clone needs the one-time setup.
 
 ## Try the offline assistant
 
@@ -124,8 +164,8 @@ profile or AI model.
 3. Preview again and choose **Confirm clear**. This removes the selected
    history permanently. Close the dialog and type `move that to Friday`.
    Expect a clarification. A running or pending timer stays available.
-4. Try **Actions** after confirming a demo timer. Dismissal and
-   notification lists stay empty until a producer records an outcome.
+4. Try **Actions** after confirming a plan or demo timer. **Dismissals**
+   lists confirmed movie dismissals. Notifications have no producer yet.
    See [retention and recovery](docs/local-services.md#history-and-retention)
    before clearing real data.
 
@@ -221,7 +261,8 @@ servers with Ctrl+C before running tests.
    ```
 
 2. Stop the development server and local API before a functional or full
-   run. Playwright starts Next.js on port 3105. The demo test uses a
+   run. Playwright starts Next.js on port 3105. One worker runs the browser
+   files in sequence because each uses the same API port. The demo uses a
    temporary SQLite store. The keyboard test needs
    port 8000 free so it can observe a failed connection, start FastAPI,
    retry from the browser and shut down its own server.
@@ -266,8 +307,10 @@ distinguish overlapping scenarios.
    uv run --frozen pre-commit install
    ```
 
-2. Use Node.js 24.24.0 and npm 12.2.3 in the terminal that runs Git. Stop the
-   local web and API servers. Run the production build before committing.
+2. Use Node.js 24.24.0 and npm 12.2.3 in the terminal that runs Git. For
+   `EBADENGINE` in `npm-lock`, check the [local Node setup](#use-node-through-venv-on-linux-x64).
+   Stop the local web and API servers. Run the production build before
+   committing.
 
    ```sh
    npm run build
@@ -404,25 +447,56 @@ If `npm ci` reports inconsistent dependencies, check that `package.json`
 and `package-lock.json` came from the same revision. Change `productName` in
 [the layout](frontend/app/layout.tsx) to update the header and browser title.
 
-## The first planned experience
+## Replay movie night
 
-> What's a detective movie starring the guy who plays Iron Man?
+Use the [quick start](#quick-start) dependencies. Stop any existing API
+on port 8000. For a repeatable example, start a fresh temporary demo
+on Monday, 28 December 2026 at 18:30 in Asia/Kolkata.
 
-1. **Find the film.** AfterHours follows the cast credits to Robert Downey Jr.
-   and suggests *Sherlock Holmes* (2009). It shows the source and runtime.
-   If you connect Jellyfin, it can also check whether the film is available
-   and whether you've watched it. Otherwise those details stay unknown.
-2. **Ask if it fits tonight.** Suppose you're free from 9:30 PM to midnight.
-   Starting at 9:30 PM, the 128-minute film ends at 11:38 PM. That leaves
-   22 minutes before midnight. Asking the question leaves your agenda alone.
-3. **Choose what happens.** Confirm the slot to see it in your agenda, pick
-   another time, save the film for later or dismiss it.
-4. **Handle a change.** If a 10 PM commitment comes up, AfterHours suggests
-   a replacement and asks before moving movie night by default. The other
-   commitment stays where it is.
+```sh
+uv run --frozen python -m tests.support.demo_server --scenario movie
+```
 
-The planned offline demo will use a fictional profile, library and calendar.
-You'll be able to try the same decisions without a paid model or live accounts.
+In another terminal run `npm run dev` from the repository root and open
+[chat](http://127.0.0.1:3000/chat). The fixed clock is for planning tests.
+Use the [regular demo](#try-the-offline-assistant) for ticking timers,
+real dates and a persistent local agenda.
+
+1. Choose the example question or type `Can you tell me a detective movie starring the guy who plays Iron Man?`. Check the actor, public sources
+   and runtime. Library availability and viewing status are synthetic.
+   **Library item** opens the matching demo record. External credit links
+   contact the named public sites only when opened.
+
+2. Type `the first one`, then `Why did you choose this?`. The first
+   recommendation is *Sherlock Holmes* (2009).
+
+3. Ask `Can I watch it tonight?`. The preview runs 21:30 to 23:38.
+   The 128 minutes are the full runtime. The 15-minute gap separates
+   activities. No gap is needed at the edge of an empty evening.
+   Open **Agenda** to verify there is no hold before confirmation.
+
+4. Choose **Confirm plan**, open **Agenda** and select **Why this plan?**.
+   Try **Move to tomorrow** or **Cancel plan**. Both need another
+   confirmation. Changes stay in local SQLite.
+
+5. Stop the temporary server with Ctrl+C. Restart with `--scenario booked`
+   and reload chat. Try `A mystery starring the masked pilot` for an
+   ambiguous cast, then `Una película de misterio con Capitana Lumen`.
+   Choose the 83-minute film. With tonight booked, the next option is
+   Tuesday 21:30 to 22:53. Try **Another time**, **Save for later** or
+   **Dismiss**. Confirming a save or dismissal creates no hold.
+
+6. Stop both servers. Run the [browser replay](tests/functional/movie.spec.ts)
+   with the test dependencies from [Run the tests](#run-the-tests).
+   It preserves a temporary store for an API restart, verifies one confirmed
+   plan and its explanation, then cleans up. Each test starts fresh.
+
+   ```sh
+   npm exec -- playwright test tests/functional/movie.spec.ts
+   ```
+
+See [film sources, scheduling and retention](docs/local-services.md#movie-planning).
+Live TMDb, Jellyfin and Google Calendar connections remain future work.
 
 ## How the project fits together
 

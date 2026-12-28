@@ -60,6 +60,23 @@ MIGRATIONS = (
             expires_at INTEGER NOT NULL, UNIQUE(session_digest,scope)
         ) STRICT""",
     ),
+    (
+        """CREATE TABLE plans (
+            id TEXT PRIMARY KEY, owner TEXT NOT NULL, revision INTEGER NOT NULL,
+            item_id TEXT NOT NULL, movie TEXT NOT NULL, reason TEXT NOT NULL,
+            starts INTEGER NOT NULL, ends INTEGER NOT NULL CHECK(ends>starts),
+            zone TEXT NOT NULL, gap INTEGER NOT NULL, confirmed_at INTEGER NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('confirmed','cancelled')),
+            sync_status TEXT NOT NULL CHECK(sync_status='local')
+        ) STRICT""",
+        """CREATE UNIQUE INDEX active_movie ON plans(owner,item_id)
+            WHERE status='confirmed'""",
+        """CREATE TABLE movie_choices (
+             item_id TEXT NOT NULL, owner TEXT NOT NULL,
+             status TEXT NOT NULL CHECK(status IN ('saved','dismissed')),
+             saved_movie TEXT, PRIMARY KEY(owner,item_id)
+        ) STRICT""",
+    ),
 )
 
 
@@ -108,3 +125,12 @@ class Database:
                 for statement in statements:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {version}")
+
+
+def record_event(
+    db: sqlite3.Connection, scope: Literal["dismissals", "notifications"], outcome: str, now: int
+) -> None:
+    """Called by trusted producers inside their own transaction. No message or target."""
+    db.execute(
+        "INSERT INTO event_history(scope,outcome,occurred_at) VALUES(?,?,?)", (scope, outcome, now)
+    )

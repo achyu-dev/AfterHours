@@ -26,7 +26,7 @@ class Text(Message):
 
 
 class Command(Message):
-    kind: Literal["suggest", "plans", "cancel", "stop_timer"]
+    kind: Literal["suggest", "plans", "agenda", "cancel", "stop_timer"]
 
 
 class Select(Message):
@@ -49,10 +49,31 @@ class Confirm(Message):
     preview: TimerPreview
 
 
-type Intent = Command | Select | When | Timer | Confirm
-type Input = Annotated[
-    Text | Command | Select | When | Timer | Confirm, Field(discriminator="kind")
-]
+class MovieAction(Message):
+    kind: Literal["watch", "another", "why", "save", "dismiss"]
+
+
+class PlanAction(Message):
+    kind: Literal["move_plan", "cancel_plan", "explain_plan"]
+    plan_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    plan_revision: int = Field(ge=1)
+    day: Day | None = None
+
+
+class MovieDecision(Message):
+    kind: Literal["confirm_movie"]
+    key: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+class Saved(Message):
+    kind: Literal["saved"]
+    item_id: str = Field(pattern=r"^[a-z0-9-]{1,48}$")
+
+
+type Intent = (
+    Command | Select | When | Timer | Confirm | MovieAction | PlanAction | MovieDecision | Saved
+)
+type Input = Annotated[Text | Intent, Field(discriminator="kind")]
 
 
 class Turn(Message):
@@ -71,6 +92,32 @@ class Unrecognized(Clarify):
 def parse(text: str, results: tuple[str, ...]) -> Intent:
     phrase = " ".join(text.casefold().split()).rstrip(".?!")
     if phrase in {
+        "why",
+        "why this",
+        "why this one",
+        "why did you choose this",
+        "why did you choose it",
+        "explain the match",
+        "why did you pick this",
+    }:
+        return MovieAction(kind="why")
+    if phrase in {
+        "watch tonight",
+        "can i watch it tonight",
+        "can i watch this tonight",
+        "can i watch that tonight",
+        "does it fit tonight",
+        "can i fit it in tonight",
+        "tonight",
+    }:
+        return MovieAction(kind="watch")
+    if phrase in {"another time", "try another time"}:
+        return MovieAction(kind="another")
+    if phrase in {"save for later", "save it for later"}:
+        return MovieAction(kind="save")
+    if phrase in {"dismiss", "dismiss it"}:
+        return MovieAction(kind="dismiss")
+    if phrase in {
         "ideas",
         "show ideas",
         "suggest something",
@@ -78,7 +125,9 @@ def parse(text: str, results: tuple[str, ...]) -> Intent:
         "show suggestions",
     }:
         return Command(kind="suggest")
-    if phrase in {"plans", "show my plans", "show plans", "show my plan"}:
+    if phrase in {"agenda", "show my agenda", "show agenda", "show my plans", "show my plan"}:
+        return Command(kind="agenda")
+    if phrase in {"plans", "show plans"}:
         return Command(kind="plans")
     if phrase in {"cancel", "never mind", "nevermind", "forget it"}:
         return Command(kind="cancel")

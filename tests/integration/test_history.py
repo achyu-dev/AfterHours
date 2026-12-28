@@ -9,8 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend.clock import ManualClock
 from backend.demo import COOKIE, create_demo
-from backend.history import record_event
-from backend.storage import Database
+from backend.storage import Database, record_event
 from tests.support.chat import connect, turn
 
 
@@ -120,7 +119,7 @@ def test_scoped_clear_preserves_live_records_grants_and_independent_work(
         record_event(db, "dismissals", "restored", now)
     with store.transaction() as db:
         # Stand-ins for future workers, independent of the display history.
-        for table in ("plans", "subscriptions", "delivery_receipts", "pending_work"):
+        for table in ("subscriptions", "delivery_receipts", "pending_work"):
             db.execute(f"CREATE TABLE {table}(id TEXT PRIMARY KEY)")
             db.execute(f"INSERT INTO {table} VALUES('fictional-id')")
         record_event(db, "dismissals", "dismissed", now)
@@ -129,9 +128,9 @@ def test_scoped_clear_preserves_live_records_grants_and_independent_work(
     assert confirm(client, preview(client, "dismissals")).json()["removed"] == 1
     with store.transaction(write=False) as db:
         assert db.execute("SELECT scope FROM event_history").fetchall()[0][0] == "notifications"
-        for table in ("plans", "subscriptions", "delivery_receipts", "pending_work"):
+        for table in ("subscriptions", "delivery_receipts", "pending_work"):
             assert db.execute(f"SELECT id FROM {table}").fetchone()[0] == "fictional-id"
-        assert db.execute("SELECT count(*) FROM grants WHERE enabled=1").fetchone()[0] == 2
+        assert db.execute("SELECT count(*) FROM grants WHERE enabled=1").fetchone()[0] == 3
     with live.transaction(write=False) as db:
         assert db.execute("SELECT outcome FROM event_history").fetchone()[0] == "restored"
     assert turn(client, 1, "confirm", preview=pending).json()["timer_until"] == now + 120

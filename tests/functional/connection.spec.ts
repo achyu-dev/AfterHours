@@ -181,7 +181,9 @@ test("history previews a scope, cancels and forgets only references", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("alert")).toContainText("Couldn’t verify");
   await button("Refresh history").click();
-  await expect(dialog).toContainText("runtime/demo/afterhours.sqlite3");
+  await expect(dialog).toContainText(
+    "Temporary folder · demo/afterhours.sqlite3",
+  );
   await button("Preview clear").click();
   await expect(dialog).toContainText("Clear 1 record");
   await dialog.getByRole("button", { name: "Cancel" }).click();

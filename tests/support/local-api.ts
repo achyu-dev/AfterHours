@@ -1,13 +1,14 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test as base } from "@playwright/test";
 
 // Start only on request so the recovery test can observe an offline API.
 export const test = base.extend<{
-  startApi: (mode?: "demo") => Promise<void>;
+  startApi: (mode?: "demo" | "movie" | "booked") => Promise<void>;
   profileFile: string;
 }>({
   profileFile: async ({ browserName }, use) => {
@@ -24,15 +25,35 @@ export const test = base.extend<{
   },
   startApi: async ({ request, profileFile }, use) => {
     let server: ChildProcess | undefined;
+    async function stop() {
+      if (server && server.exitCode === null && server.signalCode === null) {
+        const exited = once(server, "exit");
+        server.kill();
+        await exited;
+      }
+    }
     try {
       await use(async (mode) => {
+        await stop();
+        // Fail before sending requests if a developer's API is still running.
+        const probe = createServer();
+        probe.listen(8000, "127.0.0.1");
+        await once(probe, "listening");
+        await new Promise<void>((resolve) => probe.close(() => resolve()));
         const python = execFileSync("uv", ["python", "find"], {
           encoding: "utf8",
         }).trim();
         server = spawn(
           python,
-          mode === "demo"
-            ? ["-m", "tests.support.demo_server", profileFile]
+          mode
+            ? [
+                "-m",
+                "tests.support.demo_server",
+                "--test-profile",
+                profileFile,
+                "--scenario",
+                mode,
+              ]
             : [
                 "-m",
                 "uvicorn",
@@ -62,11 +83,7 @@ export const test = base.extend<{
           .toBe(true);
       });
     } finally {
-      if (server && server.exitCode === null && server.signalCode === null) {
-        const exited = once(server, "exit");
-        server.kill();
-        await exited;
-      }
+      await stop();
     }
   },
 });
