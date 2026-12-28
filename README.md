@@ -58,7 +58,9 @@ profile or AI model.
    services. Only `GET /health` is available, so visiting `/` returns 404.
    Keep port 8000 available for this API so the web app can reach it.
 
-5. Open a second terminal in the same project directory. If you use nvm, run
+5. Open a second terminal in the same project directory. On Linux x64,
+   you can [use the project's virtual environment](#use-node-through-venv-on-linux-x64)
+   to keep your system Node version. If you use nvm, run
    `nvm install` and `nvm use` to select the version in `.nvmrc`. Check for
    Node.js `v24.24.0` and npm `12.2.3`. If npm differs under nvm, run
    `npm install --global npm@12.2.3` for the selected Node version before
@@ -80,6 +82,43 @@ profile or AI model.
 7. Press Ctrl+C in each terminal to stop the servers. To restart, repeat
    step 3 and run `npm run dev` in the second terminal. To try the production
    version, run `npm run build` followed by `npm start` in that terminal.
+
+### Use Node through `.venv` on Linux x64
+
+If the `npm-lock` hook reports `EBADENGINE` because your system uses
+Node 22, you can keep the pinned tools in this checkout. Once linked,
+`uv run` selects them automatically. No manual `PATH` export is needed.
+
+**One-time setup.** From the repository root after `uv sync --locked`,
+use an existing npm installation to populate the ignored tool cache.
+Skip the install if the pinned tools are already cached.
+
+```sh
+mkdir -p .cache/afterhours-tools
+npm install --prefix .cache/afterhours-tools --save-exact --ignore-scripts \
+  --no-audit --no-fund node-linux-x64@24.24.0 npm@12.2.3
+for tool in node npm npx; do
+  if [ ! -e ".venv/bin/$tool" ] && [ ! -L ".venv/bin/$tool" ]; then
+    ln -s "../../.cache/afterhours-tools/node_modules/.bin/$tool" ".venv/bin/$tool"
+  fi
+done
+```
+
+**Daily use.** With `(afterhours)` active, run `npm` and Git as usual.
+In a fresh Bash or Zsh terminal, run `source .venv/bin/activate` first
+if you want to use those commands directly. Without activation, use
+`uv run` from the repository root.
+
+```sh
+uv run --frozen node --version  # v24.24.0
+uv run --frozen npm --version   # 12.2.3
+uv run --frozen pre-commit run npm-lock --all-files
+uv run --frozen npm run dev
+```
+
+**Recovery.** If you recreate `.venv`, repeat the link loop. If you
+delete `.cache/afterhours-tools`, repeat the install. Both directories
+are ignored by Git, so a fresh clone needs the one-time setup.
 
 ## Try the offline assistant
 
@@ -268,8 +307,10 @@ distinguish overlapping scenarios.
    uv run --frozen pre-commit install
    ```
 
-2. Use Node.js 24.24.0 and npm 12.2.3 in the terminal that runs Git. Stop the
-   local web and API servers. Run the production build before committing.
+2. Use Node.js 24.24.0 and npm 12.2.3 in the terminal that runs Git. For
+   `EBADENGINE` in `npm-lock`, check the [local Node setup](#use-node-through-venv-on-linux-x64).
+   Stop the local web and API servers. Run the production build before
+   committing.
 
    ```sh
    npm run build
