@@ -40,6 +40,7 @@ from backend.intents import (
 from backend.llama import Interpretation, LocalModel, ModelError, eligible
 from backend.profile import Profiles
 from backend.providers import Lookup, Providers
+from backend.tmdb import MovieSources
 
 REFERENCE_SECONDS = 1800
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -113,6 +114,10 @@ class Conversation(BaseModel):
     reply: Reply | None
 
 
+class LookupRequired(Exception):
+    """Do the read after releasing SQLite and revalidate the turn on return."""
+
+
 @dataclass(frozen=True)
 class Assistant:
     policy: Approvals
@@ -121,6 +126,7 @@ class Assistant:
     model: LocalModel | None
     catalog: Catalog
     calendar: agenda.LocalCalendar
+    sources: MovieSources | None = None
 
     def _items(self, state: Context) -> dict[str, Item]:
         return {
@@ -134,6 +140,11 @@ class Assistant:
     def run(self, token: str, turn: Turn | None = None) -> Conversation:
         try:
             return self._run(token, turn)
+        except LookupRequired:
+            if not self.sources or not turn or not isinstance(turn.intent, Text):
+                raise
+            catalog = self.sources.resolve(turn.intent.text)
+            return self._run(token, turn, catalog=catalog)
         except Unrecognized:
             # The first transaction checked session, revision and pending work.
             # Release it during inference, then recheck against current state.
@@ -147,7 +158,11 @@ class Assistant:
             return self._run(token, turn, result)
 
     def _run(
-        self, token: str, turn: Turn | None, result: Interpretation | ModelError | None = None
+        self,
+        token: str,
+        turn: Turn | None,
+        result: Interpretation | ModelError | None = None,
+        catalog: Catalog | None = None,
     ) -> Conversation:
         session = digest(token)
         with self.policy.store.transaction(write=turn is not None) as db:
@@ -185,9 +200,11 @@ class Assistant:
                         try:
                             intent = parse(intent.text, state.ids)
                         except Unrecognized:
-                            if not self.catalog.recognizes(intent.text):
+                            if not self.catalog.recognizes(intent.text) and not (
+                                self.sources and self.sources.recognizes(intent.text)
+                            ):
                                 raise
-                    reply = self._apply(db, session, now, revision, state, intent)
+                    reply = self._apply(db, session, now, revision, state, intent, catalog)
                     if result:
                         reply.message = f"{result.phrase} {reply.message}"
                         reply.source = f"Local model · {reply.source}"
@@ -248,6 +265,7 @@ class Assistant:
         revision: int,
         state: Context,
         intent: Intent | Text,
+        catalog: Catalog | None,
     ) -> Reply:
         if state.proposal or isinstance(intent, MovieDecision):
             return self._review(db, session, now, state, intent)
@@ -315,7 +333,10 @@ class Assistant:
             raise Clarify("Confirm or cancel the timer preview first.")
         settings = self.profiles.get().values
         if isinstance(intent, Text):
-            matches, message = self.catalog.find(intent.text, settings, agenda.dismissed(db))
+            if self.sources and catalog is None:
+                raise LookupRequired
+            chosen = catalog or self.catalog
+            matches, message = chosen.find(intent.text, settings, agenda.dismissed(db))
             state.forget()
             state.ids = tuple(m.item_id for m in matches)
             state.movies = matches
@@ -323,7 +344,8 @@ class Assistant:
             return Reply(
                 status="suggestion" if matches else "clarification",
                 intent="Find a film",
-                source="Offline cast credits and demo library",
+                source=("Synthetic · " if catalog and self.policy.store.mode == "demo" else "")
+                + chosen.attribution,
                 message=message,
                 items=[self._items(state)[m.item_id] for m in matches],
             )
@@ -403,7 +425,7 @@ class Assistant:
             return Reply(
                 status="suggestion",
                 intent="Select result",
-                source="Offline film credits" if item.movie else "Fictional catalog and plans",
+                source=item.movie.source if item.movie else "Fictional catalog and plans",
                 message=f"{item.label} selected. Which day?",
                 change="Selection only.",
             )

@@ -88,7 +88,7 @@ class Movie(Result):
 
 
 class LibraryState(Result):
-    available: bool
+    available: bool | None
     watched: bool | None
 
 

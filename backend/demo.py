@@ -35,6 +35,7 @@ from backend.main import health
 from backend.profile import Profiles, Settings
 from backend.providers import Lookup, Movie, Observation, ProviderFailure
 from backend.storage import Database
+from backend.tmdb import MovieSources
 
 COOKIE = "afterhours_demo"
 WEB_ORIGIN = "http://127.0.0.1:3000"
@@ -66,11 +67,12 @@ def create_demo(
     profile_path: Path | None = None,
     model: LocalModel | None = None,
     calendar: LocalCalendar | None = None,
+    sources: MovieSources | None = None,
 ) -> FastAPI:
     if store.mode != "demo":
         raise Denied
     return _create_local(
-        store, clock, origin, profile_path or ROOT / "USER.example.md", model, calendar
+        store, clock, origin, profile_path or ROOT / "USER.example.md", model, calendar, sources
     )
 
 
@@ -81,6 +83,7 @@ def _create_local(
     profile_path: Path,
     model: LocalModel | None = None,
     calendar: LocalCalendar | None = None,
+    sources: MovieSources | None = None,
 ) -> FastAPI:
     service = Approvals(store, clock)
     history = History(service, temporary=store.root != ROOT / "runtime")
@@ -103,6 +106,7 @@ def _create_local(
             model,
             fixture_catalog(clock),
             calendar or LocalCalendar(),
+            sources,
         )
         yield
 

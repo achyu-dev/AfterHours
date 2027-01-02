@@ -8,7 +8,7 @@ import { expect, test as base } from "@playwright/test";
 
 // Start only on request so the recovery test can observe an offline API.
 export const test = base.extend<{
-  startApi: (mode?: "demo" | "movie" | "booked") => Promise<void>;
+  startApi: (mode?: "demo" | "movie" | "booked" | "providers") => Promise<void>;
   profileFile: string;
 }>({
   profileFile: async ({ browserName }, use) => {

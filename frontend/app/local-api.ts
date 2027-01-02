@@ -18,7 +18,7 @@ export async function send(
     redirect: "error",
     headers: { "Content-Type": "application/json", "X-AfterHours": "demo" },
     body: JSON.stringify(data),
-    signal: signal ?? AbortSignal.timeout(5000),
+    signal: signal ?? AbortSignal.timeout(path === "turn" ? 15000 : 5000),
   });
   if (!response.ok) throw new LocalError(response.status);
   return response.json();
