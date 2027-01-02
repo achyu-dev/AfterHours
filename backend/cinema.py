@@ -28,6 +28,12 @@ class Film:
     order: int = 1
 
 
+class LibraryReading(LibraryState):
+    runtime: int | None = None
+    link: str | None = None
+    status: str
+
+
 class Match(Message):
     item_id: str
     title: str
@@ -39,6 +45,11 @@ class Match(Message):
     credit_url: str | None
     available: bool | None
     watched: bool | None
+    library_url: str | None = None
+    library_status: str | None = None
+    library_at: int | None = None
+    catalog_at: int | None = None
+    language: str | None = None
 
 
 def words(text: str) -> str:
@@ -85,6 +96,8 @@ class Catalog:
     credits: tuple[Credit, ...]
     films: tuple[Film, ...]
     library: dict[str, LibraryState]
+    attribution: str = "Offline cast credits and demo library"
+    problem: str = ""
 
     def recognizes(self, text: str) -> bool:
         query = words(text)
@@ -95,6 +108,8 @@ class Catalog:
     def find(
         self, text: str, prefs: Preferences, excluded: set[str]
     ) -> tuple[tuple[Match, ...], str]:
+        if self.problem:
+            return (), self.problem
         query = words(text)
         credits = [c for c in self.credits if contains(query, (c.actor, c.role, *c.aliases))]
         names = sorted({c.actor for c in credits})
@@ -126,6 +141,7 @@ class Catalog:
             state = self.library.get(item)
             if state and state.source.item_id != item:
                 state = None
+            reading = state if isinstance(state, LibraryReading) else None
             available = state.available if state else None
             watched = state.watched if state else None
             rank = (
@@ -137,13 +153,21 @@ class Catalog:
                 item,
             )
             details = film.details
+            remote = details.source.provider == "tmdb"
             reason = (
-                f"{credit.actor} played {credit.role} and appears in {details.title} "
-                f"({film.year}). The {film.language} film features a {film.clues[0]} story. "
-                f"Viewing order · {film.order}."
+                f"{credit.actor} played {credit.role} and appears in {details.title} ({film.year})."
             )
+            if not remote:
+                reason += (
+                    f" The {film.language} film features a {film.clues[0]} story. "
+                    f"Viewing order · {film.order}."
+                )
             if available and watched is False and (prefs.prefer_local or prefs.prefer_unwatched):
-                reason += " It is local and unwatched in the demo library."
+                reason += (
+                    " Jellyfin marked it unwatched at lookup."
+                    if reading
+                    else " It is local and unwatched in the demo library."
+                )
             matches.append(
                 (
                     rank,
@@ -151,7 +175,14 @@ class Catalog:
                         item_id=item,
                         title=details.title,
                         year=film.year,
-                        minutes=details.runtime_minutes,
+                        minutes=reading.runtime
+                        if reading and reading.runtime
+                        else details.runtime_minutes,
+                        library_url=reading.link if reading else None,
+                        library_status=reading.status if reading else None,
+                        library_at=int(reading.source.observed_at.timestamp()) if reading else None,
+                        catalog_at=int(details.source.observed_at.timestamp()) if remote else None,
+                        language=film.language if remote else None,
                         reason=reason,
                         source=details.source.attribution,
                         url=str(details.source.url) if details.source.url else None,
@@ -165,7 +196,7 @@ class Catalog:
         if not matches:
             return (
                 (),
-                "No matching credit in the demo catalog. Try another actor, role or language.",
+                f"No matching credit in {self.attribution}. Try another actor, role or language.",
             )
         return tuple(
             m for _, m in matches[:3]

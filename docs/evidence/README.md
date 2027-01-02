@@ -176,6 +176,11 @@ The [combined verification record](issues-20-24.md) covers #20 through
 #24. Codex connected history to real local decisions, resolved cast clues
 and tested calendar boundaries, approval races and a browser restart.
 
+### Movie providers · 2027-01-02
+
+The [provider verification record](issues-25-26.md) covers the synthetic
+TMDB and Jellyfin searches, dependency upgrades and browser timing fix.
+
 ## Adding evidence
 
 1. Add a dated entry under the relevant stage. Summarize the request, actual

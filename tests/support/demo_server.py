@@ -12,11 +12,14 @@ from backend.clock import ManualClock, SystemClock
 from backend.demo import WEB_ORIGIN, create_demo
 from backend.planner import Busy
 from backend.storage import Database
+from tests.support.movie_replay import Replay
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scenario", choices=["demo", "movie", "booked"], default="demo")
+    parser.add_argument(
+        "--scenario", choices=["demo", "movie", "booked", "providers"], default="demo"
+    )
     parser.add_argument("--test-profile", type=Path)
     args = parser.parse_args()
     profile = args.test_profile
@@ -31,10 +34,13 @@ def main() -> None:
         calendar = LocalCalendar(
             (Busy(start=now, end=now + timedelta(hours=6)),) if args.scenario == "booked" else ()
         )
+        replay = Replay()
+        replay.lose_connection = True
         app = create_demo(
             Database(folder, "demo"),
             SystemClock() if args.scenario == "demo" else ManualClock(now),
             calendar=calendar,
+            sources=replay.sources() if args.scenario == "providers" else None,
             origin="http://127.0.0.1:3105" if profile else WEB_ORIGIN,
             profile_path=profile,
         )

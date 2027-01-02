@@ -4,6 +4,9 @@ import { test } from "../support/local-api";
 async function say(page: Page, text: string) {
   const input = page.getByRole("textbox", { name: "Message" });
   await input.fill(text);
+  await expect(
+    page.getByRole("button", { name: "Send message" }),
+  ).toBeEnabled();
   await input.press("Enter");
   await expect(input).toHaveValue("");
 }
@@ -104,4 +107,46 @@ test("mobile ambiguity, a different runtime and a booked evening do not create h
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
+});
+
+test("a Jellyfin link opens the matched edition and a failed refresh loses the status", async ({
+  page,
+  startApi,
+  context,
+}) => {
+  await startApi("providers");
+  await page.clock.install();
+  await context.route("https://library.example.invalid/web/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<h1>Fictional viewer</h1>",
+    }),
+  );
+  await page.goto("/chat");
+  const clue = "A mystery starring Tony Stark's actor";
+  await say(page, clue);
+  const card = page.getByRole("article").last();
+  await expect(card).toContainText("129 min · In Jellyfin · Unwatched");
+  const opened = page.waitForEvent("popup");
+  await card.getByRole("link", { name: "Open in Jellyfin" }).click();
+  const viewer = await opened;
+  await expect(viewer).toHaveURL(
+    `https://library.example.invalid/web/#/details?id=${"c".repeat(32)}&serverId=${"b".repeat(32)}`,
+  );
+  await viewer.close();
+  await page.clock.fastForward(16 * 60 * 1000);
+  await expect(card).toContainText(
+    "Stale · search again · Watch status unknown",
+  );
+  await expect(
+    card.getByRole("link", { name: "Open in Jellyfin" }),
+  ).toHaveCount(0);
+  await page.clock.setSystemTime(new Date());
+  await say(page, clue);
+  await expect(card).toContainText(
+    "128 min · Jellyfin unavailable · Watch status unknown",
+  );
+  await expect(
+    card.getByRole("link", { name: "Open in Jellyfin" }),
+  ).toHaveCount(0);
 });

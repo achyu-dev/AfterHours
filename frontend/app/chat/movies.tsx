@@ -1,5 +1,5 @@
 import { CalendarDays, X, Clapperboard, ArrowUpRight } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Conversation, Film, Intent, Plan } from "./contracts";
 import styles from "./chat.module.css";
 
@@ -10,6 +10,18 @@ type Controls = {
 export const example =
   "Can you tell me a detective movie starring the guy who plays Iron Man?";
 
+function useAge(timestamp: number | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (timestamp === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [timestamp]);
+  return timestamp === null
+    ? null
+    : Math.max(0, Math.floor((now / 1000 - timestamp) / 60));
+}
+
 export function FilmCard({
   movie,
   busy,
@@ -18,18 +30,23 @@ export function FilmCard({
   exchange,
 }: Controls & { movie: Film; number: number; exchange: number }) {
   const id = `library-${exchange}-${movie.item_id}`;
+  const libraryAge = useAge(movie.library_at);
+  const catalogAge = useAge(movie.catalog_at);
+  const stale = libraryAge !== null && libraryAge >= 15;
   const watched =
-    movie.watched === null
+    stale || movie.watched === null
       ? "Watch status unknown"
       : movie.watched
         ? "Watched"
         : "Unwatched";
-  const local =
-    movie.available === null
-      ? "Availability unknown"
-      : movie.available
-        ? "Local (demo)"
-        : "Not local";
+  const local = stale
+    ? "Stale · search again"
+    : (movie.library_status ??
+      (movie.available === null
+        ? "Availability unknown"
+        : movie.available
+          ? "Local (demo)"
+          : "Not local"));
   return (
     <article className={styles.film}>
       <div className={styles.line}>
@@ -40,6 +57,13 @@ export function FilmCard({
       </div>
       <div className={styles.facts}>
         {movie.minutes} min · {local} · {watched}
+        {catalogAge !== null && (
+          <div>
+            {movie.language} · TMDB {catalogAge} min ago
+            {catalogAge >= 15 && " (stale)"}
+            {libraryAge !== null && ` · Jellyfin ${libraryAge} min ago`}
+          </div>
+        )}
       </div>
       <div className={styles.line}>
         <div className={styles.links}>
@@ -55,7 +79,12 @@ export function FilmCard({
           ) : (
             movie.source
           )}
-          {movie.available && (
+          {movie.library_url && !stale && movie.available && (
+            <a href={movie.library_url} target="_blank" rel="noreferrer">
+              Open in Jellyfin <ArrowUpRight size={12} />
+            </a>
+          )}
+          {movie.available && catalogAge === null && (
             <a
               href={`#${id}`}
               onClick={() =>
@@ -80,7 +109,8 @@ export function FilmCard({
         <summary>Why this film?</summary>
         <p>{movie.reason}</p>
         <small>
-          Demo library · {movie.title} ({movie.year}) · {local} · {watched}
+          {catalogAge === null ? "Demo library" : movie.source} · {movie.title}{" "}
+          ({movie.year}) · {local} · {watched}
         </small>
       </details>
     </article>

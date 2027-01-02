@@ -9,6 +9,11 @@ export type Film = {
   credit_url: string | null;
   available: boolean | null;
   watched: boolean | null;
+  library_url: string | null;
+  library_status: string | null;
+  language: string | null;
+  library_at: number | null;
+  catalog_at: number | null;
 };
 export type Plan = {
   id: string;
@@ -109,6 +114,17 @@ function film(v: unknown): v is Film {
     [v.watched, v.available].every(
       (x) => x === null || typeof x === "boolean",
     ) &&
+    [v.library_status, v.language].every(
+      (x) => x === null || typeof x === "string",
+    ) &&
+    [v.library_at, v.catalog_at].every(
+      (x) => x === null || Number.isSafeInteger(x),
+    ) &&
+    (v.library_url === null ||
+      (typeof v.library_url === "string" &&
+        /^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[a-zA-Z0-9_-]+)*\/web\/#\/details\?id=[a-f0-9]{32}&serverId=[a-f0-9]{32}$/.test(
+          v.library_url,
+        ))) &&
     [v.url, v.credit_url].every(
       (x) => x === null || (typeof x === "string" && x.startsWith("https://")),
     )

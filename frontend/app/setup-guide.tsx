@@ -63,6 +63,25 @@ export default function SetupGuide() {
               ? "Only the demo clock format can change. The screening is fictional."
               : "This check only confirms that the local API is running. No account or AI model is required."}
         </p>
+        <section aria-label="Credits" className="mt-5 text-sm">
+          <h3 className="mb-2 font-semibold">Movie credits</h3>
+          <a
+            href="https://www.themoviedb.org/"
+            rel="noreferrer"
+            target="_blank"
+          >
+            <span
+              role="img"
+              aria-label="TMDB"
+              className="block h-4 w-20 bg-contain bg-left bg-no-repeat"
+              style={{ backgroundImage: "url(/tmdb.svg)" }}
+            />
+          </a>
+          <p>
+            This product uses the TMDB API but is not endorsed or certified by
+            TMDB.
+          </p>
+        </section>
       </dialog>
     </>
   );

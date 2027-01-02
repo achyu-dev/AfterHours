@@ -496,7 +496,9 @@ real dates and a persistent local agenda.
    ```
 
 See [film sources, scheduling and retention](docs/local-services.md#movie-planning).
-Live TMDb, Jellyfin and Google Calendar connections remain future work.
+Try the [TMDB and Jellyfin replay](docs/movie-providers.md) for a synthetic
+catalog search, viewer-specific edition and simulated library outage.
+Live account setup is pending. Google Calendar remains future work.
 
 ## How the project fits together
 
